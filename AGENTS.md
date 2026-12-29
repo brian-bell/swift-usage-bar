@@ -13,16 +13,17 @@ the code disagree, the code and its tests win.
 14+) showing **percent remaining** for Claude, Codex, OpenCode Go, and MiniMax,
 plus remaining-balance providers for the **OpenCode workspace
 credit balance** (`Oc $47`), **Kimi Open Platform** (`Km $12`,
-`api.moonshot.ai` only), and **xAI API prepaid credits** (`Xa $10`,
-`management-api.x.ai` only). Balance providers are hidden by default;
+`api.moonshot.ai` only), **xAI API prepaid credits** (`Xa $10`,
+`management-api.x.ai` only), and **Cloudflare AI Gateway credits** (`Cf $12`,
+`api.cloudflare.com` only). Balance providers are hidden by default;
 OpenCode Credits toggles independently of OpenCode Go. Cursor is an optional
 link to its usage dashboard (off by default), not an automatic meter. The
 app does not read Cursor’s sign-in in either refresh mode. Providers borrow
 existing local state read-only (Keychain, Chrome cookies, OpenCode's
-`auth.json`, a statusline cache file) except the
-xAI management key, which the user pastes in Settings and which is stored
-in an AIUsageBar-owned Keychain item (never a CLI credential). They degrade
-to a greyed "stale" state instead of erroring. Per-provider retrieval
+`auth.json`, a statusline cache file) except the xAI management key and
+Cloudflare API token, which the user pastes in Settings and which are stored
+in separate AIUsageBar-owned Keychain items (never CLI credentials). Providers
+degrade to a greyed "stale" state instead of erroring. Per-provider retrieval
 order and fallbacks: `ProviderID.dataSourceChain` in
 `Sources/UsageCore/ProviderDataSource.swift` and `docs/endpoints.md`.
 Credits stay out of tone and threshold notifications (a dollar balance has
@@ -78,7 +79,8 @@ fake shell-model wiring from `Tests/AIUsageBarAppTests/Support/`, never
   `docs/PLAN.md` non-goals). Sole approved exceptions: invoking OpenAI's signed
   Codex desktop `app-server` for `initialize` / `initialized` /
   `account/rateLimits/read` — no other RPC; and storing the xAI **management**
-  key the user pastes in Settings into an AIUsageBar-owned Keychain item.
+  key and the Cloudflare API token the user pastes in Settings into
+  AIUsageBar-owned Keychain items.
   Inference keys, OpenCode `xai` entries, and SuperGrok OAuth are not written
   or refreshed.
 - Background polls must never present a prompt; only a manual Refresh-now may
@@ -97,8 +99,12 @@ fake shell-model wiring from `Tests/AIUsageBarAppTests/Support/`, never
   `available_balance` only; voucher/cash stay in the fixture and are not
   decoded). xAI prepaid: any change to the prepaid parser must be backed by
   `Tests/Fixtures/xai-prepaid-balance.json` (synthetic inverted-cent
-  `total.val`; `changes[]` stays in the fixture and is not decoded). Never
-  surface payment metadata (customer id, payment method, subscription, voucher/cash split, …); `CreditBalance` is numeric-only
-  by construction, and that is the privacy guarantee.
+  `total.val`; `changes[]` stays in the fixture and is not decoded).
+  Cloudflare AI Gateway: balance parser changes must use
+  `Tests/Fixtures/cloudflare-ai-gateway-credit-balance.json` (Cloudflare’s
+  documented `1250.5` cents; only `success` and `result.balance` are decoded).
+  Never surface payment metadata (customer id, payment method, subscription,
+  voucher/cash split, …); `CreditBalance` is numeric-only by construction,
+  and that is the privacy guarantee.
 - Never commit real credentials or unsanitized captures.
 - Feature branches only; never commit or push directly to `main`.

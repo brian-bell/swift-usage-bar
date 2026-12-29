@@ -30,6 +30,7 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
     case kimiOpenPlatformBalance
     /// xAI developer API: prepaid ledger authenticated by a management key.
     case xaiPrepaidBalance
+    case cloudflareAIGatewayBalance
 
     public var provider: ProviderID {
         switch self {
@@ -49,6 +50,8 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
             return .kimi
         case .xaiPrepaidBalance:
             return .xai
+        case .cloudflareAIGatewayBalance:
+            return .cloudflare
         }
     }
 
@@ -75,6 +78,8 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
             return "Kimi Open Platform balance API"
         case .xaiPrepaidBalance:
             return "xAI prepaid balance API"
+        case .cloudflareAIGatewayBalance:
+            return "Cloudflare AI Gateway billing API"
         }
     }
 
@@ -99,6 +104,8 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
             return "Kimi Open Platform \u{00B7} OpenCode key"
         case .xaiPrepaidBalance:
             return "xAI prepaid \u{00B7} Management key"
+        case .cloudflareAIGatewayBalance:
+            return "AI Gateway credits \u{00B7} API token"
         }
     }
 }
@@ -125,6 +132,8 @@ public extension ProviderID {
             return [.kimiOpenPlatformBalance]
         case .xai:
             return [.xaiPrepaidBalance]
+        case .cloudflare:
+            return [.cloudflareAIGatewayBalance]
         }
     }
 }

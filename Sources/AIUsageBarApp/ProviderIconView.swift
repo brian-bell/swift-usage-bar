@@ -81,7 +81,7 @@ enum ProviderIconAsset {
         case .openCodeGo, .openCodeCredits:
             // Credits shares the OpenCode mark; the row title disambiguates.
             return "ProviderIcon-opencode-go"
-        case .miniMax, .cursor, .kimi, .xai:
+        case .miniMax, .cursor, .kimi, .xai, .cloudflare:
             return nil
         }
     }
@@ -124,6 +124,8 @@ struct ProviderIconView: View {
             return "K"
         case .xai:
             return "X"
+        case .cloudflare:
+            return "C"
         }
     }
 }

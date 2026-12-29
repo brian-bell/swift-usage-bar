@@ -12,6 +12,8 @@ struct AppSettingsDraft: Equatable {
     var xaiTeamID: String
     var xaiManagementKey: String
     var launchAtLoginEnabled: Bool
+    var cloudflareAccountID = ""
+    var cloudflareToken = ""
 
     /// Neutral defaults used only until the live values are captured in `onAppear`.
     static let placeholder = AppSettingsDraft(
@@ -109,8 +111,14 @@ extension AppSettingsDraft {
             openCodeGoWorkspace: model.openCodeGoWorkspaceID ?? "",
             xaiTeamID: model.xaiTeamID ?? "",
             xaiManagementKey: "",
-            launchAtLoginEnabled: model.launchAtLoginEnabled
+            launchAtLoginEnabled: model.launchAtLoginEnabled,
+            cloudflareAccountID: model.settingsStore.cloudflareAccountID ?? ""
         )
+    }
+
+    @MainActor
+    func saveCloudflareSettings(to model: UsageBarShellModel) throws(CloudflareSettingsError) {
+        try model.saveCloudflareSettings(accountID: cloudflareAccountID, token: cloudflareToken)
     }
 
     /// Commit the draft to the model, invoking each intent only for values that actually

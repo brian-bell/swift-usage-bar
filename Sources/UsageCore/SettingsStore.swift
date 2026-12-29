@@ -139,6 +139,11 @@ public final class SettingsStore: @unchecked Sendable {
         }
     }
 
+    public var cloudflareAccountID: String? {
+        get { CloudflareAccountID.normalizedID(from: defaults.string(forKey: Keys.cloudflareAccountID)) }
+        set { defaults.set(CloudflareAccountID.normalizedID(from: newValue), forKey: Keys.cloudflareAccountID) }
+    }
+
     public func isProviderVisible(_ provider: ProviderID) -> Bool {
         let key = Keys.providerVisibility(provider)
         guard defaults.object(forKey: key) != nil else {
@@ -162,6 +167,7 @@ private enum Keys {
     static let launchAtLoginEnabled = "settings.launchAtLoginEnabled"
     static let openCodeGoWorkspaceID = "settings.openCodeGo.workspaceID"
     static let xaiTeamID = "settings.xai.teamID"
+    static let cloudflareAccountID = "settings.cloudflare.accountID"
 
     static func providerVisibility(_ provider: ProviderID) -> String {
         "settings.provider.\(provider.keyComponent).visible"
@@ -187,6 +193,8 @@ private extension ProviderID {
             return "kimi"
         case .xai:
             return "xai"
+        case .cloudflare:
+            return "cloudflare"
         }
     }
 }

@@ -1,0 +1,12 @@
+{
+  "errors": [{"code": 0, "message": "string"}],
+  "messages": [{"code": 0, "message": "string"}],
+  "result": {
+    "balance": 1250.5,
+    "first_topup_success": true,
+    "has_default_payment_method": true,
+    "payment_method": {"brand": "visa", "last4": "4242"},
+    "topup_config": {"amount": 5000, "threshold": 500}
+  },
+  "success": true
+}

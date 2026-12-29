@@ -9,6 +9,7 @@ struct AppSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @ViewState private var draft = AppSettingsDraft.placeholder
     @ViewState private var selectedTab = SettingsTab.initial
+    @ViewState private var cloudflareSettingsError: CloudflareSettingsError?
     // Which provider disclosures are open. Held here so it survives closing and
     // reopening the Settings window; stale providers are folded in on open by
     // `expandedProviders(remembering:)`, which is where that decision is tested.
@@ -42,6 +43,14 @@ struct AppSettingsView: View {
             .padding(.horizontal, 12)
             .padding(.top, 12)
 
+            if let cloudflareSettingsError {
+                Text(cloudflareSettingsError.message)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+            }
+
             Divider()
 
             HStack {
@@ -53,6 +62,15 @@ struct AppSettingsView: View {
                 .keyboardShortcut(.cancelAction)
 
                 Button("OK") {
+                    do throws(CloudflareSettingsError) {
+                        try draft.saveCloudflareSettings(to: model)
+                        cloudflareSettingsError = nil
+                    } catch {
+                        cloudflareSettingsError = error
+                        selectedTab = .providers
+                        if draft.visibility(for: .cloudflare) { expandedProviders.insert(.cloudflare) }
+                        return
+                    }
                     let attemptedLaunchChange = draft.apply(to: model)
                     if attemptedLaunchChange, model.launchAtLoginError != nil {
                         // Keep the dialog open so the failure/approval message stays visible,
@@ -78,6 +96,7 @@ struct AppSettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
         .onAppear {
             draft = .capture(from: model)
+            cloudflareSettingsError = nil
             selectedTab = SettingsTab.initial
             expandedProviders = model.providerStatusViewModel
                 .expandedProviders(remembering: expandedProviders)
@@ -172,7 +191,9 @@ struct ProvidersSettingsPane: View {
                             ),
                             workspace: $draft.openCodeGoWorkspace,
                             xaiTeamID: $draft.xaiTeamID,
-                            xaiManagementKey: $draft.xaiManagementKey
+                            xaiManagementKey: $draft.xaiManagementKey,
+                            cloudflareAccountID: $draft.cloudflareAccountID,
+                            cloudflareToken: $draft.cloudflareToken
                         )
                         .padding(.vertical, 6)
                     }
@@ -194,6 +215,8 @@ private struct ProviderSettingsRow: View {
     @Binding var workspace: String
     @Binding var xaiTeamID: String
     @Binding var xaiManagementKey: String
+    @Binding var cloudflareAccountID: String
+    @Binding var cloudflareToken: String
 
     /// Width reserved for the chevron, so a provider with no disclosure (hidden)
     /// still lines its name up with the expandable cards above and below it.
@@ -235,7 +258,9 @@ private struct ProviderSettingsRow: View {
                     chain: status.chain,
                     workspace: $workspace,
                     xaiTeamID: $xaiTeamID,
-                    xaiManagementKey: $xaiManagementKey
+                    xaiManagementKey: $xaiManagementKey,
+                    cloudflareAccountID: $cloudflareAccountID,
+                    cloudflareToken: $cloudflareToken
                 )
                     .padding(.leading, Self.chevronWidth + 22)
             }
@@ -294,14 +319,14 @@ private struct ProviderStatusLineView: View {
 }
 
 /// The contents of a provider's disclosure: numbered chain steps, the caption
-/// explaining them, a recovery callout when stale, and — for OpenCode Go only —
-/// the optional workspace field. Renders only; every string comes from
-/// `ProviderChainSection`.
+/// explaining them, a recovery callout when stale, and provider-specific setup fields.
 private struct ProviderChainView: View {
     let chain: ProviderChainSection
     @Binding var workspace: String
     @Binding var xaiTeamID: String
     @Binding var xaiManagementKey: String
+    @Binding var cloudflareAccountID: String
+    @Binding var cloudflareToken: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -369,6 +394,24 @@ private struct ProviderChainView: View {
 
                 if let caption = chain.xaiCredentialCaption {
                     SettingsCaption(caption)
+                }
+            }
+
+            if chain.provider == .cloudflare {
+                SettingsRow("Account ID") {
+                    TextField("32 hexadecimal characters", text: $cloudflareAccountID)
+                        .textFieldStyle(.roundedBorder)
+                        .controlSize(.small)
+                        .frame(width: 190)
+                        .accessibilityLabel("Cloudflare account ID")
+                }
+
+                SettingsRow("API token") {
+                    SecureField("Paste or replace token", text: $cloudflareToken)
+                        .textFieldStyle(.roundedBorder)
+                        .controlSize(.small)
+                        .frame(width: 190)
+                        .accessibilityLabel("Cloudflare API token")
                 }
             }
         }

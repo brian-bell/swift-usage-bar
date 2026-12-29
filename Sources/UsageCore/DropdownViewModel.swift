@@ -122,8 +122,10 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
                     locale: locale
                 )
             }
-            self.credits = usage.credits.map { DropdownCreditsRow(credits: $0, locale: locale) }
-            self.statusTone = tone(for: usage)
+            self.credits = usage.credits.map {
+                DropdownCreditsRow(credits: $0, locale: locale, title: provider.creditsTitle)
+            }
+            self.statusTone = provider == .cloudflare ? nil : tone(for: usage)
         case let .stale(last: usage?, reason: reason):
             self.isStale = true
             self.staleMessage = "Stale: \(reason.dropdownMessage(for: provider))"
@@ -166,8 +168,10 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
                     locale: locale
                 )
             }
-            self.credits = usage.credits.map { DropdownCreditsRow(credits: $0, locale: locale) }
-            self.statusTone = tone(for: usage)
+            self.credits = usage.credits.map {
+                DropdownCreditsRow(credits: $0, locale: locale, title: provider.creditsTitle)
+            }
+            self.statusTone = provider == .cloudflare ? nil : tone(for: usage)
         case let .stale(last: nil, reason: reason):
             self.isStale = true
             self.staleMessage = "Stale: \(reason.dropdownMessage(for: provider))"
@@ -182,7 +186,7 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
                 : nil
             self.fable = nil
             self.grokBot = nil
-            self.credits = provider.reportsCreditsBalance ? .placeholder : nil
+            self.credits = provider.reportsCreditsBalance ? .placeholder(for: provider) : nil
             self.statusTone = nil
         case .hidden:
             self.isStale = false
@@ -198,7 +202,7 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
                 : nil
             self.fable = nil
             self.grokBot = nil
-            self.credits = provider.reportsCreditsBalance ? .placeholder : nil
+            self.credits = provider.reportsCreditsBalance ? .placeholder(for: provider) : nil
             self.statusTone = nil
         }
     }
@@ -223,8 +227,8 @@ public struct DropdownCreditsRow: Equatable, Sendable {
     public let remainingLabel: String?
     public let barFraction: Double?
 
-    public init(credits: CreditBalance, locale: Locale) {
-        self.title = "Credits"
+    public init(credits: CreditBalance, locale: Locale, title: String = "Credits") {
+        self.title = title
         self.amountLabel = Self.formatCurrency(credits.balanceUSD, locale: locale)
         if let remaining = credits.monthlyRemainingUSD,
            let monthlyLimit = credits.monthlyLimitUSD {
@@ -248,14 +252,11 @@ public struct DropdownCreditsRow: Equatable, Sendable {
 
     /// The credits provider's row before it has ever produced data —
     /// mirrors the window rows' `--` placeholder rather than inventing $0.
-    /// Unlike the balance-only fallback, the empty bar is fine here: next
-    /// to `--` it reads as "no data yet", not "0 remaining".
-    static let placeholder = DropdownCreditsRow(
-        title: "Credits",
-        amountLabel: "--",
-        remainingLabel: nil,
-        barFraction: 0
-    )
+    /// Cloudflare has no monthly allowance, so even its placeholder omits a bar.
+    static func placeholder(for provider: ProviderID) -> DropdownCreditsRow {
+        DropdownCreditsRow(title: provider.creditsTitle, amountLabel: "--", remainingLabel: nil,
+                           barFraction: provider == .cloudflare ? nil : 0)
+    }
 
     private init(
         title: String,
@@ -379,7 +380,13 @@ private extension ProviderID {
             return "Kimi"
         case .xai:
             return "xAI"
+        case .cloudflare:
+            return "Cloudflare"
         }
+    }
+
+    var creditsTitle: String {
+        self == .cloudflare ? "AI Gateway credits" : "Credits"
     }
 
     var weeklyDropdownTitle: String {
@@ -432,7 +439,7 @@ private extension ProviderID {
             return true
         case .cursor:
             return false
-        case .kimi, .xai:
+        case .kimi, .xai, .cloudflare:
             return false
         }
     }
@@ -470,6 +477,8 @@ private extension StaleReason {
                 return "Kimi key rejected; re-authenticate in OpenCode"
             case .xai:
                 return "management key rejected; create a key in console.x.ai"
+            case .cloudflare:
+                return "API token rejected"
             case .claude, .codex, .openCodeGo, .openCodeCredits, .cursor:
                 return "token expired"
             }
@@ -481,6 +490,8 @@ private extension StaleReason {
                 return "no credits balance found"
             case .xai:
                 return "no management key or team ID"
+            case .cloudflare:
+                return "not set up"
             case .claude, .codex, .openCodeGo, .miniMax, .cursor, .kimi:
                 return "credential unavailable"
             }
@@ -490,7 +501,7 @@ private extension StaleReason {
                 return "select an OpenCode Go workspace in Settings"
             case .openCodeCredits:
                 return "select an OpenCode workspace in Settings"
-            case .claude, .codex, .miniMax, .cursor, .kimi, .xai:
+            case .claude, .codex, .miniMax, .cursor, .kimi, .xai, .cloudflare:
                 // Unreachable in practice (no other provider surfaces this
                 // reason today), but the alternative would be to point
                 // Claude/Codex/MiniMax/Kimi/xAI at a Settings field that only
@@ -516,6 +527,8 @@ private extension StaleReason {
                 return "Kimi key rejected; re-authenticate in OpenCode"
             case .xai:
                 return "management key rejected; create a key in console.x.ai"
+            case .cloudflare:
+                return "API token rejected"
             }
         }
     }

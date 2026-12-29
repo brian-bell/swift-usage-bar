@@ -150,6 +150,8 @@ enum MenuBarLabelImage {
             return "Km"
         case .xai:
             return "Xa"
+        case .cloudflare:
+            return "Cf"
         }
     }
 }
