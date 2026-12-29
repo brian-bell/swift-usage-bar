@@ -26,7 +26,6 @@ enum CloudflareSettingsError: Error, Equatable {
 final class UsageBarShellModel {
     let appState: AppState
     let settingsStore: SettingsStore
-    let cursorDashboardOnly: Bool
     private let usageController: any UsageControlling
     private let launchAtLoginManager: any LaunchAtLoginManaging
     private let now: @MainActor () -> Date
@@ -49,8 +48,7 @@ final class UsageBarShellModel {
         launchAtLoginManager: any LaunchAtLoginManaging,
         xaiManagementKeyStore: any XAIManagementKeyStoring = InMemoryXAIManagementKeyStore(),
         cloudflareTokenStore: (any CloudflareTokenStoring)? = nil,
-        now: @escaping @MainActor () -> Date = Date.init,
-        cursorDashboardOnly: Bool = true
+        now: @escaping @MainActor () -> Date = Date.init
     ) {
         self.appState = appState
         self.settingsStore = settingsStore
@@ -59,7 +57,6 @@ final class UsageBarShellModel {
         self.xaiManagementKeyStore = xaiManagementKeyStore
         self.cloudflareTokenStore = cloudflareTokenStore
         self.now = now
-        self.cursorDashboardOnly = cursorDashboardOnly
         self.pollInterval = settingsStore.pollInterval
         self.warningThresholds = settingsStore.warningThresholds
         self.launchAtLoginEnabled = launchAtLoginManager.status.isRegistered
@@ -203,24 +200,12 @@ final class UsageBarShellModel {
 
 extension UsageBarShellModel {
     var menuBarSegments: [MenuBarTitleSegment] {
-        MenuBarTitleFormatter.segments(automaticUsageStates)
-    }
-
-    private var automaticUsageStates: [ProviderID: ProviderState] {
-        var states = appState.states
-        if cursorDashboardOnly {
-            states.removeValue(forKey: .cursor)
-        }
-        return states
-    }
-
-    var showsCursorDashboard: Bool {
-        cursorDashboardOnly && isProviderVisible(.cursor)
+        MenuBarTitleFormatter.segments(appState.states)
     }
 
     var dropdownViewModel: DropdownViewModel {
         DropdownViewModel(
-            states: automaticUsageStates,
+            states: appState.states,
             lastUpdatedAt: lastUpdatedDates(),
             now: now()
         )
@@ -387,6 +372,7 @@ extension UsageBarShellModel {
                 accountID: { settingsStore.cloudflareAccountID }
             ),
             .gemini: GeminiUsageProvider(),
+            .cursor: CursorCLIUsageProvider(),
         ]
     }
 

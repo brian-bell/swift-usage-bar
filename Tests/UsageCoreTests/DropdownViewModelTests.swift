@@ -78,7 +78,7 @@ func dropdownRowsExposeMiniMaxFiveHourAndWeeklyCountdowns() throws {
 }
 
 @Test
-func dropdownRowsTitleCursorPoolsOtherModelsAndCursorModels() throws {
+func dropdownRowsTitleCursorWindowsByPeriod() throws {
     let reset = referenceNow.addingTimeInterval(3 * 24 * 60 * 60)
     let usage = ProviderUsage(
         fiveHour: UsageWindow(percentRemaining: nil, resetsAt: nil),
@@ -96,14 +96,14 @@ func dropdownRowsTitleCursorPoolsOtherModelsAndCursorModels() throws {
     let row = try #require(model.rows.first { $0.provider == .cursor })
     #expect(row.providerName == "Cursor")
     #expect(row.fiveHour == nil)
-    #expect(row.weekly?.title == "Cursor")
+    #expect(row.weekly?.title == "Weekly")
     #expect(row.weekly?.percentLabel == "95% remaining")
-    #expect(row.monthly?.title == "Other")
+    #expect(row.monthly?.title == "Monthly")
     #expect(row.monthly?.percentLabel == "90% remaining")
 }
 
 @Test
-func dropdownRowsOmitCursorPoolWhenAutoPercentIsAbsent() throws {
+func dropdownRowsShowOnlyMonthlyWhenWeeklyIsAbsent() throws {
     let usage = ProviderUsage(
         fiveHour: UsageWindow(percentRemaining: nil, resetsAt: nil),
         weekly: UsageWindow(percentRemaining: nil, resetsAt: nil),
@@ -119,7 +119,7 @@ func dropdownRowsOmitCursorPoolWhenAutoPercentIsAbsent() throws {
 
     let row = try #require(model.rows.first { $0.provider == .cursor })
     #expect(row.weekly == nil)
-    #expect(row.monthly?.title == "Other")
+    #expect(row.monthly?.title == "Monthly")
     #expect(row.monthly?.percentLabel == "90% remaining")
     #expect(row.grokBot == nil)
 }

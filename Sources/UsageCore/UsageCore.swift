@@ -181,6 +181,7 @@ public enum StaleReason: Equatable, Sendable {
     case workspaceSelectionRequired
     case sessionExpired
     case gemini(GeminiUnavailableReason)
+    case cursorCLI(CursorUnavailableReason)
 }
 
 public enum ProviderState: Equatable, Sendable {
@@ -217,11 +218,7 @@ public struct UsageThresholdNotification: Equatable, Sendable {
     }
 
     public var title: String {
-        let windowName = window.notificationDisplayName(for: provider)
-        if provider == .cursor, window == .weekly {
-            return "\(windowName) usage below \(threshold)%"
-        }
-        return "\(provider.notificationDisplayName) \(windowName) usage below \(threshold)%"
+        "\(provider.notificationDisplayName) \(window.notificationDisplayName) usage below \(threshold)%"
     }
 
     public var body: String {
@@ -265,17 +262,6 @@ private extension UsageWindowKind {
             return "weekly"
         case .monthly:
             return "monthly"
-        }
-    }
-
-    func notificationDisplayName(for provider: ProviderID) -> String {
-        switch (provider, self) {
-        case (.cursor, .weekly):
-            return "Cursor Models"
-        case (.cursor, .monthly):
-            return "Other Models"
-        default:
-            return notificationDisplayName
         }
     }
 }
@@ -854,7 +840,11 @@ public actor UsagePoller {
     // poll so the user-requested prompt isn't downgraded to a silent one.
     private var pollMode: CredentialAccessMode = .background
     private var pendingPollMode: CredentialAccessMode = .background
-    private var lastGeminiCompletion: Date?
+    private static let backgroundIntervals: [ProviderID: TimeInterval] = [
+        .gemini: GeminiUsageProvider.backgroundInterval,
+        .cursor: CursorCLIUsageProvider.backgroundInterval,
+    ]
+    private var lastLimitedCompletion: [ProviderID: Date] = [:]
     private var pollGeneration: UInt64 = 0
     private var timerGeneration: UInt64 = 0
     private var timerTask: Task<Void, Never>?
@@ -1043,7 +1033,7 @@ public actor UsagePoller {
         let thresholdNotifier = thresholdNotifier
         let thresholdProvider = thresholdProvider
         let mode = pollMode
-        let lastGeminiCompletion = lastGeminiCompletion
+        let lastLimitedCompletion = lastLimitedCompletion
 
         await withTaskGroup(of: ProviderPollResult?.self) { group in
             for (providerID, provider) in providers {
@@ -1062,9 +1052,8 @@ public actor UsagePoller {
                     }
 
                     let attemptedAt = await clock.now
-                    if providerID == .gemini, mode == .background,
-                       let lastGeminiCompletion,
-                       attemptedAt.timeIntervalSince(lastGeminiCompletion) < GeminiUsageProvider.backgroundInterval {
+                    if mode == .background, let interval = Self.backgroundIntervals[providerID],
+                       let last = lastLimitedCompletion[providerID], attemptedAt.timeIntervalSince(last) < interval {
                         return nil
                     }
                     if Task.isCancelled {
@@ -1102,8 +1091,8 @@ public actor UsagePoller {
                     continue
                 }
 
-                if result.provider == .gemini {
-                    self.lastGeminiCompletion = result.completedAt
+                if Self.backgroundIntervals[result.provider] != nil {
+                    self.lastLimitedCompletion[result.provider] = result.completedAt
                 }
 
                 let lifecycle = lifecycle
@@ -2451,7 +2440,7 @@ public enum MenuBarTitleFormatter {
                 return MenuBarTitleSegment(
                     provider: provider,
                     value: remainingPlaceholder(for: provider),
-                    isStale: provider == .gemini
+                    isStale: provider == .gemini || provider == .cursor
                 )
             case .hidden:
                 return nil
@@ -2797,7 +2786,7 @@ private func usageWindow(codexWindow: CodexRateLimitWindow) -> UsageWindow {
 }
 
 // Clamp before converting to Int: extreme doubles (1e300) would trap in Int().
-private func percentRemaining(fromUsedPercentage usedPercentage: Double) -> Int {
+func percentRemaining(fromUsedPercentage usedPercentage: Double) -> Int {
     if usedPercentage <= 0 {
         return 100
     }
@@ -2865,19 +2854,9 @@ private extension ProviderUsage {
         case .miniMax:
             return "\(fiveHour.percentRemaining.map(String.init) ?? "--")/\(weekly.percentRemaining.map(String.init) ?? "--")"
         case .cursor:
-            let otherModels = monthly?.percentRemaining.map(String.init) ?? "--"
-            let pools: String
-            if let cursorModels = weekly.percentRemaining {
-                pools = "\(cursorModels)/\(otherModels)"
-            } else {
-                pools = otherModels
-            }
-            // Grok Bot is a third slot only when Sand reported an included
-            // limit, matching Claude Fable: omit rather than dash.
-            guard let grokBot else {
-                return pools
-            }
-            return "\(pools)/\(grokBot.percentRemaining.map(String.init) ?? "--")"
+            let windows = [weekly.percentRemaining, monthly?.percentRemaining, grokBot?.percentRemaining]
+                .compactMap { $0 }.map(String.init)
+            return windows.isEmpty ? "--" : windows.joined(separator: "/")
         }
     }
 }
@@ -2894,9 +2873,7 @@ private func remainingPlaceholder(for provider: ProviderID) -> String {
         return "--"
     case .miniMax:
         return "--/--"
-    case .cursor:
-        return "--/--"
-    case .kimi, .xai, .cloudflare, .gemini:
+    case .cursor, .kimi, .xai, .cloudflare, .gemini:
         return "--"
     }
 }

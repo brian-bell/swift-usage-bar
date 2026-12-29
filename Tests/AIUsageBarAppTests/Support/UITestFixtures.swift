@@ -247,8 +247,7 @@ func shellModel(
         usageController: usageController,
         launchAtLoginManager: launchAtLoginManager,
         xaiManagementKeyStore: xaiManagementKeyStore,
-        now: now,
-        cursorDashboardOnly: false
+        now: now
     )
 }
 

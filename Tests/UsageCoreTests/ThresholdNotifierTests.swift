@@ -34,15 +34,15 @@ func usageThresholdNotificationDisplayTextForMiniMax() {
 }
 
 @Test
-func usageThresholdNotificationDisplayTextForCursorPools() {
-    let cursorModels = UsageThresholdNotification(
+func usageThresholdNotificationNamesTheCursorPlanPeriod() {
+    let weekly = UsageThresholdNotification(
         provider: .cursor,
         window: .weekly,
         percentRemaining: 12,
         threshold: 20,
         resetsAt: Date(timeIntervalSince1970: 1_783_008_000)
     )
-    let otherModels = UsageThresholdNotification(
+    let monthly = UsageThresholdNotification(
         provider: .cursor,
         window: .monthly,
         percentRemaining: 18,
@@ -50,8 +50,8 @@ func usageThresholdNotificationDisplayTextForCursorPools() {
         resetsAt: Date(timeIntervalSince1970: 1_783_008_000)
     )
 
-    #expect(cursorModels.title == "Cursor Models usage below 20%")
-    #expect(otherModels.title == "Cursor Other Models usage below 20%")
+    #expect(weekly.title == "Cursor weekly usage below 20%")
+    #expect(monthly.title == "Cursor monthly usage below 20%")
 }
 
 @Test
@@ -94,19 +94,19 @@ func thresholdNotifierSendsForMiniMaxWindow() async {
 }
 
 @Test
-func thresholdNotifierSendsForCursorOtherModelsWindow() async {
+func thresholdNotifierSendsForCursorMonthlyWindow() async {
     let sender = RecordingNotificationSender()
     let notifier = ThresholdNotifier(sender: sender)
     let reset = Date(timeIntervalSince1970: 1_789_424_885)
 
     let previous = ProviderUsage(
         fiveHour: UsageWindow(percentRemaining: nil, resetsAt: nil),
-        weekly: UsageWindow(percentRemaining: 80, resetsAt: reset),
+        weekly: UsageWindow(percentRemaining: nil, resetsAt: nil),
         monthly: UsageWindow(percentRemaining: 25, resetsAt: reset)
     )
     let current = ProviderUsage(
         fiveHour: UsageWindow(percentRemaining: nil, resetsAt: nil),
-        weekly: UsageWindow(percentRemaining: 80, resetsAt: reset),
+        weekly: UsageWindow(percentRemaining: nil, resetsAt: nil),
         monthly: UsageWindow(percentRemaining: 18, resetsAt: reset)
     )
 

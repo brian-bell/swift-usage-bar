@@ -47,6 +47,7 @@ enum MenuBarLabelImage {
         struct Row {
             let text: String
             let textOrigin: NSPoint
+            let dimmedCursor: NSRange?
         }
 
         let size: NSSize
@@ -83,9 +84,12 @@ enum MenuBarLabelImage {
         let height = resolvedRowHeight * CGFloat(measured.count)
         let rows = measured.enumerated().map { index, row in
             let rowMinY = height - resolvedRowHeight * CGFloat(index + 1)
+            let staleCursor = segments.first { $0.provider == .cursor && $0.isStale }
+            let range = staleCursor.map { (row.text as NSString).range(of: rowLabel(for: $0)) }
             return Layout.Row(
                 text: row.text,
-                textOrigin: NSPoint(x: 0, y: rowMinY + (resolvedRowHeight - row.size.height) / 2)
+                textOrigin: NSPoint(x: 0, y: rowMinY + (resolvedRowHeight - row.size.height) / 2),
+                dimmedCursor: range.flatMap { $0.location == NSNotFound ? nil : $0 }
             )
         }
 
@@ -106,7 +110,12 @@ enum MenuBarLabelImage {
         }
 
         for row in layout.rows {
-            (row.text as NSString).draw(at: row.textOrigin, withAttributes: attributes)
+            let text = NSMutableAttributedString(string: row.text, attributes: attributes)
+            if let dimmedCursor = row.dimmedCursor {
+                // Template images take their shade from alpha, not the drawing color.
+                text.addAttribute(.foregroundColor, value: NSColor.white.withAlphaComponent(0.55), range: dimmedCursor)
+            }
+            text.draw(at: row.textOrigin)
         }
 
         image.isTemplate = true

@@ -347,6 +347,8 @@ public extension ProviderDataSource {
         switch reason {
         case .gemini(let reason):
             return reason.message
+        case .cursorCLI(let reason):
+            return reason.message
         case .parseFailure:
             return "Unexpected response"
         case .unsupportedUsageFormat:
@@ -365,7 +367,7 @@ public extension ProviderDataSource {
                 return "Desktop helper unavailable"
             case .claudeWebSession, .claudeOAuthAPI, .codexAPI,
                  .openCodeGoChromeCookie, .openCodeCreditsChromeCookie,
-                 .minimaxTokenPlanAPI, .cursorUsageSummary, .kimiOpenPlatformBalance,
+                 .minimaxTokenPlanAPI, .cursorUsageSummary, .cursorGrokBuild, .kimiOpenPlatformBalance,
                  .xaiPrepaidBalance, .cloudflareAIGatewayBalance, .geminiAntigravity:
                 return "Network error"
             }
@@ -379,7 +381,7 @@ public extension ProviderDataSource {
                 return "Key rejected"
             case .claudeWebSession, .claudeOAuthAPI, .claudeStatuslineCache,
                  .codexAPI, .codexAppServer, .openCodeGoChromeCookie,
-                 .openCodeCreditsChromeCookie, .cursorUsageSummary, .geminiAntigravity:
+                 .openCodeCreditsChromeCookie, .cursorUsageSummary, .cursorGrokBuild, .geminiAntigravity:
                 return "Token expired"
             }
         case .sessionExpired:
@@ -390,7 +392,7 @@ public extension ProviderDataSource {
                 return "Key rejected"
             case .claudeWebSession, .claudeOAuthAPI, .claudeStatuslineCache,
                  .codexAPI, .codexAppServer, .openCodeGoChromeCookie,
-                 .openCodeCreditsChromeCookie, .cursorUsageSummary, .geminiAntigravity:
+                 .openCodeCreditsChromeCookie, .cursorUsageSummary, .cursorGrokBuild, .geminiAntigravity:
                 return "Session expired"
             }
         case .workspaceSelectionRequired:
@@ -413,7 +415,7 @@ public extension ProviderDataSource {
                 return "Desktop sign-in unavailable"
             case .cloudflareAIGatewayBalance:
                 return "Not set up"
-            case .claudeOAuthAPI, .codexAPI, .minimaxTokenPlanAPI, .cursorUsageSummary,
+            case .claudeOAuthAPI, .codexAPI, .minimaxTokenPlanAPI, .cursorUsageSummary, .cursorGrokBuild,
                  .kimiOpenPlatformBalance, .xaiPrepaidBalance, .geminiAntigravity:
                 return "No credential found"
             }
@@ -450,10 +452,8 @@ private extension ProviderID {
                 """
         case .cursor:
             return """
-                Reads the Cursor IDE session token from state.vscdb and the dashboard \
-                usage-summary. Grok Bot is a best-effort same-host request on that \
-                cookie; a Sand failure leaves Cursor Models and Other intact. All \
-                access is read-only.
+                Runs the signed Grok Build CLI for Cursor plan usage. AIUsageBar never reads \
+                your Cursor sign-in or opens the dashboard automatically.
                 """
         case .kimi:
             return """
@@ -482,6 +482,8 @@ private extension ProviderID {
         let prefix = "Showing last-known data. "
         switch (self, reason) {
         case (_, .gemini(let reason)):
+            return reason.recovery
+        case (_, .cursorCLI(let reason)):
             return reason.recovery
         case (.claude, .tokenExpired):
             return prefix + "Run Claude Code once to refresh its OAuth token, then choose "
@@ -604,6 +606,8 @@ private extension StaleReason {
     func statusSummary(for provider: ProviderID) -> String {
         switch self {
         case .gemini(let reason):
+            return reason.message
+        case .cursorCLI(let reason):
             return reason.message
         case .parseFailure:
             return "Unexpected response format"

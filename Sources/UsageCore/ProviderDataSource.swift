@@ -26,6 +26,7 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
     case minimaxTokenPlanAPI
     /// Cursor: dashboard usage-summary authenticated by the IDE `state.vscdb` JWT.
     case cursorUsageSummary
+    case cursorGrokBuild
     /// Kimi Open Platform: remaining-balance API authenticated by an OpenCode auth.json key.
     case kimiOpenPlatformBalance
     /// xAI developer API: prepaid ledger authenticated by a management key.
@@ -45,7 +46,7 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
             return .openCodeCredits
         case .minimaxTokenPlanAPI:
             return .miniMax
-        case .cursorUsageSummary:
+        case .cursorUsageSummary, .cursorGrokBuild:
             return .cursor
         case .kimiOpenPlatformBalance:
             return .kimi
@@ -77,6 +78,8 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
             return "MiniMax token plan API"
         case .cursorUsageSummary:
             return "Cursor usage-summary API"
+        case .cursorGrokBuild:
+            return "Grok Build CLI"
         case .kimiOpenPlatformBalance:
             return "Kimi Open Platform balance API"
         case .xaiPrepaidBalance:
@@ -105,6 +108,8 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
             return "MiniMax token plan API (OpenCode key)"
         case .cursorUsageSummary:
             return "Cursor usage-summary \u{00B7} Local IDE session"
+        case .cursorGrokBuild:
+            return "Grok Build CLI \u{00B7} CLI sign-in"
         case .kimiOpenPlatformBalance:
             return "Kimi Open Platform \u{00B7} OpenCode key"
         case .xaiPrepaidBalance:
@@ -134,7 +139,7 @@ public extension ProviderID {
         case .miniMax:
             return [.minimaxTokenPlanAPI]
         case .cursor:
-            return [.cursorUsageSummary]
+            return [.cursorGrokBuild]
         case .kimi:
             return [.kimiOpenPlatformBalance]
         case .xai:

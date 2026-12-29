@@ -1,0 +1,12 @@
+{
+  "status": "ok",
+  "plan": "Pro",
+  "period": "weekly",
+  "usedPercent": 42.517348920561184,
+  "resetsAt": "2026-06-08T00:00:00Z",
+  "payAsYouGo": {
+    "mode": "unlimited",
+    "usedCents": 0
+  },
+  "partialFailure": null
+}
