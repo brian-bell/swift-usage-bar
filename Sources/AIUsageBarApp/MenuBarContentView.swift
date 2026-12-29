@@ -5,11 +5,25 @@ import UsageCore
 struct MenuBarContentView: View {
     @Bindable var model: UsageBarShellModel
     @Environment(\.openSettings) private var openSettings
+    static let cursorUsageDashboard = URL(string: "https://cursor.com/dashboard/usage")!
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             ForEach(model.dropdownViewModel.rows) { row in
                 ProviderUsageRowView(row: row)
+            }
+
+            if model.showsCursorDashboard {
+                HStack {
+                    ProviderIconView(provider: .cursor, size: 16)
+                    Text("Cursor")
+                        .font(.headline)
+                        .accessibilityIdentifier(AccessibilityID.menuBarProvider(.cursor))
+                    Spacer()
+                    Link("Open usage dashboard", destination: Self.cursorUsageDashboard)
+                        .font(.caption)
+                        .accessibilityLabel("Open Cursor usage dashboard")
+                }
             }
 
             Divider()

@@ -167,6 +167,7 @@ public enum ProviderID: CaseIterable, Hashable, Sendable {
 
 public enum StaleReason: Equatable, Sendable {
     case parseFailure
+    case unsupportedUsageFormat
     case networkError
     case tokenExpired
     case credentialUnavailable

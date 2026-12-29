@@ -14,6 +14,7 @@ protocol UsageControlling: Sendable {
 final class UsageBarShellModel {
     let appState: AppState
     let settingsStore: SettingsStore
+    let cursorDashboardOnly: Bool
     private let usageController: any UsageControlling
     private let launchAtLoginManager: any LaunchAtLoginManaging
     private let now: @MainActor () -> Date
@@ -34,7 +35,8 @@ final class UsageBarShellModel {
         usageController: any UsageControlling,
         launchAtLoginManager: any LaunchAtLoginManaging,
         xaiManagementKeyStore: any XAIManagementKeyStoring = InMemoryXAIManagementKeyStore(),
-        now: @escaping @MainActor () -> Date = Date.init
+        now: @escaping @MainActor () -> Date = Date.init,
+        cursorDashboardOnly: Bool = true
     ) {
         self.appState = appState
         self.settingsStore = settingsStore
@@ -42,6 +44,7 @@ final class UsageBarShellModel {
         self.launchAtLoginManager = launchAtLoginManager
         self.xaiManagementKeyStore = xaiManagementKeyStore
         self.now = now
+        self.cursorDashboardOnly = cursorDashboardOnly
         self.pollInterval = settingsStore.pollInterval
         self.warningThresholds = settingsStore.warningThresholds
         self.launchAtLoginEnabled = launchAtLoginManager.status.isRegistered
@@ -165,12 +168,24 @@ final class UsageBarShellModel {
 
 extension UsageBarShellModel {
     var menuBarSegments: [MenuBarTitleSegment] {
-        MenuBarTitleFormatter.segments(appState.states)
+        MenuBarTitleFormatter.segments(automaticUsageStates)
+    }
+
+    private var automaticUsageStates: [ProviderID: ProviderState] {
+        var states = appState.states
+        if cursorDashboardOnly {
+            states.removeValue(forKey: .cursor)
+        }
+        return states
+    }
+
+    var showsCursorDashboard: Bool {
+        cursorDashboardOnly && isProviderVisible(.cursor)
     }
 
     var dropdownViewModel: DropdownViewModel {
         DropdownViewModel(
-            states: appState.states,
+            states: automaticUsageStates,
             lastUpdatedAt: lastUpdatedDates(),
             now: now()
         )
@@ -273,7 +288,7 @@ extension UsageBarShellModel {
         )
     }
 
-    private static func liveProviders(
+    static func liveProviders(
         settingsStore: SettingsStore,
         xaiKeyStore: any XAIManagementKeyStoring
     ) -> [ProviderID: any UsageProvider] {
@@ -316,10 +331,6 @@ extension UsageBarShellModel {
             .miniMax: MiniMaxUsageProvider(
                 credentialReader: OpenCodeAuthFileCredentialReader(),
                 transport: MiniMaxHTTPTransport()
-            ),
-            .cursor: CursorUsageProvider(
-                credentialReader: CursorIDECredentialReader(),
-                transport: CursorUsageHTTPTransport()
             ),
             .kimi: KimiOpenPlatformUsageProvider(
                 credentialReader: MoonshotAuthFileCredentialReader(),

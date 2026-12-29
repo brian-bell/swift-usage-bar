@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-import UsageCore
+@testable import UsageCore
 
 @Test
 func cursorParserMapsSanitizedUltraFixtureToBothPools() throws {
@@ -35,8 +35,8 @@ func cursorParserOmitsCursorModelsWhenAutoPercentIsAbsent() throws {
 }
 
 @Test
-func cursorParserFailsWhenAPIPercentIsMissing() {
-    #expect(throws: UsageParsingError.parseFailure) {
+func cursorParserReportsRecognizableSummaryWithoutAPIPercentAsUnsupported() {
+    #expect(throws: CursorUsageSummaryError.unsupportedUsageFormat) {
         try CursorUsageSummaryParser().parse(cursorSummaryBody(apiPercentUsed: nil))
     }
 }

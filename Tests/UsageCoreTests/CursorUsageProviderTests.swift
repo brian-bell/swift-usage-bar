@@ -441,3 +441,20 @@ private final class RecordingCursorHTTPTransport: HTTPTransport, @unchecked Send
         return response
     }
 }
+
+@Test
+func cursorProviderReportsThePublishedEnterpriseShapeAsUnsupported() async throws {
+    // The observed team response is not a missing sign-in or a broken JSON body.
+    let enterprise = try cursorFixtureData("cursor-usage-summary-enterprise.json")
+    let transport = FakeCursorTransport(response: CursorUsageSummaryResponse(data: enterprise, receivedAt: .distantPast))
+    let provider = CursorUsageProvider(
+        credentialReader: FakeCursorCredentialReader(result: .fresh(sampleCursorCredential())),
+        transport: transport
+    )
+
+    let state = await provider.fetch(previous: nil, mode: .background)
+    let dropdown = DropdownViewModel(states: [.cursor: state])
+    #expect(dropdown.rows.first { $0.provider == .cursor }?.staleMessage == "Stale: unsupported Cursor usage format")
+    #expect(await transport.credentials.count == 1)
+    #expect(await transport.sandCredentials.isEmpty)
+}

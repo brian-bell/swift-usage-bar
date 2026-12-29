@@ -10,19 +10,16 @@ the code disagree, the code and its tests win.
 ## What this is
 
 **AIUsageBar**: a native macOS menu bar app (SwiftUI `MenuBarExtra`, macOS
-14+) showing **percent remaining** for Claude, Codex, OpenCode Go, MiniMax,
-and Cursor, plus remaining-balance providers for the **OpenCode workspace
+14+) showing **percent remaining** for Claude, Codex, OpenCode Go, and MiniMax,
+plus remaining-balance providers for the **OpenCode workspace
 credit balance** (`Oc $47`), **Kimi Open Platform** (`Km $12`,
 `api.moonshot.ai` only), and **xAI API prepaid credits** (`Xa $10`,
 `management-api.x.ai` only). Balance providers are hidden by default;
-OpenCode Credits toggles independently of OpenCode Go. Cursor is hidden by
-default and shows Cursor Models / Other Models as `Cu 62/81` (the first
-slot is omitted when the payload has no first-party pool), plus a third
-slot for Grok Bot (`Cu 62/81/56`) whenever the same-host Sand request
-reports an included weekly allowance — omitted rather than dashed when it
-doesn't. Dropdown labels are `Cursor` / `Other` / `Bot`. Providers borrow
+OpenCode Credits toggles independently of OpenCode Go. Cursor is an optional
+link to its usage dashboard (off by default), not an automatic meter. The
+app does not read Cursor’s sign-in in either refresh mode. Providers borrow
 existing local state read-only (Keychain, Chrome cookies, OpenCode's
-`auth.json`, a statusline cache file, Cursor's `state.vscdb`) except the
+`auth.json`, a statusline cache file) except the
 xAI management key, which the user pastes in Settings and which is stored
 in an AIUsageBar-owned Keychain item (never a CLI credential). They degrade
 to a greyed "stale" state instead of erroring. Per-provider retrieval
@@ -35,9 +32,9 @@ model-scoped weekly window (`Cl 62/81/56`) whenever the payload carries
 one — omitted rather than dashed when it doesn't, matching the dropdown,
 which maps its Fable row from the same optional. Codex uses the same
 `5h/weekly` pair when the payload carries a five-hour window, and weekly
-alone when it does not. Fable and Grok Bot are
-display-only windows: like credits, they stay out of tone and threshold
-notifications. A Sand failure must not fail Cursor Models / Other.
+alone when it does not. Fable is display-only and stays out of tone and
+threshold notifications. The inactive Cursor summary and Grok Bot mappings are retained in UsageCore
+with their sanitized fixtures.
 
 ## Build, test, run
 
