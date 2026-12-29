@@ -179,3 +179,14 @@ These are observations retained for the fixture-backed UsageCore mappings. The a
 - Merging this meter into Cursor Grok Bot (`Cu …/…/…`) or labeling it "Grok".
 - Storing the management key in UserDefaults in the clear.
 - Inventing a percent from last top-up, `used`/`limit`, or cumulative tier spend.
+
+
+## Cloudflare (AI Gateway credits)
+
+- Product: the account’s remaining AI Gateway credits in USD. The menu bar shows `Cf` and whole dollars rounded down; the dropdown shows **AI Gateway credits** with cents. No spend, limits, percent windows, tone, or threshold notifications.
+- Auth source: a 32-character hexadecimal Cloudflare account ID in Settings (`settings.cloudflare.accountID`) and a user-pasted API token in an AIUsageBar-owned Keychain item (service `AIUsageBar Cloudflare API Token`, account `ai-gateway`). Background reads suppress Keychain UI. No browser, CLI, or environment credential fallback.
+- Permission: [AI Gateway Metadata Read](https://developers.cloudflare.com/api/ai-gateway/billing/methods/credit-balance/) is the least permission documented for this endpoint. Use **AI Gateway Read** if Metadata Read is unavailable; Read can also expose gateway logs and saved provider key entries. The token needs account-wide access to the selected account, not access to just one gateway.
+- Transport: one `GET https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/billing/credit-balance` with `Authorization: Bearer <API token>` and `Accept: application/json`. The session keeps no persistent response cache and follows no redirects.
+- Response: decode only `success` and `result.balance`. The balance is a JSON number in USD **cents**, including fractional or negative cents. Divide by 100 without rounding in the parser. The fixture `Tests/Fixtures/cloudflare-ai-gateway-credit-balance.json` uses the documented 1250.5-cent example, which displays as $12.50. Card and top-up fields are not decoded. A separate protected read confirmed a successful real response with a numeric balance; no account ID, amount, or raw response was retained.
+- Failures: missing or invalid account ID or unavailable token → not set up (`.credentialUnavailable`); HTTP 401/403 → token rejected (`.tokenExpired`); unsuccessful or unreadable JSON or missing/non-numeric balance → `.parseFailure`; other HTTP or connection errors → `.networkError`. Stale rows preserve any prior reading and never substitute $0.
+- Consumer: `CloudflareCreditsProvider`, chain `[.cloudflareAIGatewayBalance]`, hidden by default.

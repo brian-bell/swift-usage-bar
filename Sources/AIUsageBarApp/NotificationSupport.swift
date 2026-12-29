@@ -183,6 +183,8 @@ private extension ProviderID {
             return "kimi"
         case .xai:
             return "xai"
+        case .cloudflare:
+            return "cloudflare"
         }
     }
 }

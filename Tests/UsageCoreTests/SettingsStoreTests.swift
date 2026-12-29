@@ -23,12 +23,8 @@ func settingsStoreReturnsDefaultsWhenNothingHasBeenSaved() {
 
 @Test
 func providerIDIsHiddenByDefaultReportsMembershipInTheSingleSourceOfTruth() {
-    // The four sites that special-case a default-hidden provider
-    // (MenuBarTitleFormatter, DropdownViewModel, SettingsStore,
-    // AppSettingsDraft) all read from this membership. Pin it directly so
-    // adding a fifth default-hidden provider — or un-hiding one — can't
-    // drift between sites silently.
-    #expect(ProviderID.defaultHiddenProviders == [.openCodeGo, .openCodeCredits, .miniMax, .cursor, .kimi, .xai])
+    // SWUB-4 adds Cloudflare to the hidden list without changing another provider's default.
+    #expect(ProviderID.defaultHiddenProviders == [.openCodeGo, .openCodeCredits, .miniMax, .cursor, .kimi, .xai, .cloudflare])
     #expect(!ProviderID.claude.isHiddenByDefault)
     #expect(!ProviderID.codex.isHiddenByDefault)
     #expect(ProviderID.openCodeGo.isHiddenByDefault)

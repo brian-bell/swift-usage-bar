@@ -9,6 +9,18 @@ protocol UsageControlling: Sendable {
     func setPollingInterval(_ interval: TimeInterval) async
 }
 
+enum CloudflareSettingsError: Error, Equatable {
+    case invalidAccountID
+    case tokenNotSaved
+
+    var message: String {
+        switch self {
+        case .invalidAccountID: "Enter a Cloudflare account ID with exactly 32 hexadecimal characters."
+        case .tokenNotSaved: "Could not save the Cloudflare API token in Keychain."
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class UsageBarShellModel {
@@ -25,6 +37,7 @@ final class UsageBarShellModel {
     private(set) var openCodeGoWorkspaceID: String?
     private(set) var xaiTeamID: String?
     private let xaiManagementKeyStore: any XAIManagementKeyStoring
+    private let cloudflareTokenStore: (any CloudflareTokenStoring)?
     private var providerVisibility: [ProviderID: Bool]
     private var settingsOpener: (@MainActor () -> Void)?
     var launchAtLoginError: String?
@@ -35,6 +48,7 @@ final class UsageBarShellModel {
         usageController: any UsageControlling,
         launchAtLoginManager: any LaunchAtLoginManaging,
         xaiManagementKeyStore: any XAIManagementKeyStoring = InMemoryXAIManagementKeyStore(),
+        cloudflareTokenStore: (any CloudflareTokenStoring)? = nil,
         now: @escaping @MainActor () -> Date = Date.init,
         cursorDashboardOnly: Bool = true
     ) {
@@ -43,6 +57,7 @@ final class UsageBarShellModel {
         self.usageController = usageController
         self.launchAtLoginManager = launchAtLoginManager
         self.xaiManagementKeyStore = xaiManagementKeyStore
+        self.cloudflareTokenStore = cloudflareTokenStore
         self.now = now
         self.cursorDashboardOnly = cursorDashboardOnly
         self.pollInterval = settingsStore.pollInterval
@@ -129,6 +144,26 @@ final class UsageBarShellModel {
 
     var hasStoredXAIManagementKey: Bool {
         (try? xaiManagementKeyStore.read(mode: .background))?.isEmpty == false
+    }
+
+    func saveCloudflareSettings(accountID rawID: String, token rawToken: String) throws(CloudflareSettingsError) {
+        let accountID = rawID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let normalizedID = CloudflareAccountID.normalizedID(from: accountID)
+        guard accountID.isEmpty || normalizedID != nil else {
+            throw .invalidAccountID
+        }
+        let token = rawToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !token.isEmpty {
+            guard let cloudflareTokenStore else { throw .tokenNotSaved }
+            do {
+                try cloudflareTokenStore.write(token)
+            } catch {
+                throw .tokenNotSaved
+            }
+        }
+        if settingsStore.cloudflareAccountID != normalizedID {
+            settingsStore.cloudflareAccountID = normalizedID
+        }
     }
 
     func setLaunchAtLoginEnabled(_ enabled: Bool) {
@@ -268,7 +303,9 @@ extension UsageBarShellModel {
         let settingsStore = SettingsStore()
         let appState = AppState()
         let xaiKeyStore = KeychainXAIManagementKeyStore()
-        let providers = liveProviders(settingsStore: settingsStore, xaiKeyStore: xaiKeyStore)
+        let cloudflareTokenStore = KeychainCloudflareTokenStore()
+        let providers = liveProviders(settingsStore: settingsStore, xaiKeyStore: xaiKeyStore,
+                                      cloudflareTokenStore: cloudflareTokenStore)
         let notifier = ThresholdNotifier(sender: UserNotificationSender())
         let poller = UsagePoller(
             providers: providers,
@@ -284,13 +321,15 @@ extension UsageBarShellModel {
             settingsStore: settingsStore,
             usageController: UsagePollerController(poller: poller),
             launchAtLoginManager: SystemLaunchAtLoginManager(),
-            xaiManagementKeyStore: xaiKeyStore
+            xaiManagementKeyStore: xaiKeyStore,
+            cloudflareTokenStore: cloudflareTokenStore
         )
     }
 
     static func liveProviders(
         settingsStore: SettingsStore,
-        xaiKeyStore: any XAIManagementKeyStoring
+        xaiKeyStore: any XAIManagementKeyStoring,
+        cloudflareTokenStore: any CloudflareTokenStoring = KeychainCloudflareTokenStore()
     ) -> [ProviderID: any UsageProvider] {
         // Both OpenCode providers borrow the same Chrome session and share
         // one locked-down transport; each fetches and qualifies on its own.
@@ -342,6 +381,10 @@ extension UsageBarShellModel {
                     teamID: { settingsStore.xaiTeamID }
                 ),
                 transport: XAIPrepaidHTTPTransport()
+            ),
+            .cloudflare: CloudflareCreditsProvider(
+                tokenStore: cloudflareTokenStore,
+                accountID: { settingsStore.cloudflareAccountID }
             ),
         ]
     }

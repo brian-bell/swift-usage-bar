@@ -153,7 +153,7 @@ private struct CreditsRowView: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(row.title)
-                    .frame(width: 52, alignment: .leading)
+                    .frame(width: provider == .cloudflare ? nil : 52, alignment: .leading)
                     .accessibilityIdentifier(AccessibilityID.menuBarProviderCredits(provider))
                 Text(row.amountLabel)
                     .monospacedDigit()

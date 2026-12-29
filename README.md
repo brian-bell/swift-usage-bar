@@ -4,7 +4,7 @@ A native macOS menu bar app that shows how much of your **Claude**, **ChatGPT/Co
 
 The menu bar shows percent **remaining** (fuel-gauge semantics) in at most two rows, e.g. `Cl 62/81/56  Cx 88/56` over `Go 88/74/92`. Claude is 5-hour/weekly plus a third slot for the model-scoped weekly window (Fable) when the usage API reports one; unlike Go's optional monthly window, that slot is omitted rather than dashed when absent, so Claude reads `Cl 62/81` on the statusline-cache fallback. Codex is the same 5-hour/weekly pair when the payload carries a five-hour window, and the weekly number alone when it does not (`Cx 90`). OpenCode Go uses 5-hour/weekly/monthly order and `--` for an unavailable optional window. The dropdown adds progress bars, exact percentages, reset countdowns, and a Refresh-now button with last-updated time. Settings live in the standard macOS Settings window (⌘,).
 
-Access is strictly **read-only** of CLI/browser/IDE state: the app borrows credentials your tools already maintain. It never writes those items, never refreshes OAuth tokens, and degrades to a greyed "stale" display when data is unavailable. The optional xAI provider stores only the **management** key you paste in Settings, in an AIUsageBar-owned Keychain item.
+Access is strictly **read-only** of CLI/browser/IDE state: the app borrows credentials your tools already maintain. It never writes those items, never refreshes OAuth tokens, and degrades to a greyed "stale" display when data is unavailable. The optional xAI and Cloudflare providers store only the xAI **management** key and Cloudflare API token you paste in Settings, in separate AIUsageBar-owned Keychain items.
 
 ## Features
 
@@ -12,7 +12,7 @@ Access is strictly **read-only** of CLI/browser/IDE state: the app borrows crede
 - Dropdown with per-window progress bars and reset countdowns ("resets in 2h 14m", or weekday + time when more than a day out)
 - Polls every 2 minutes (configurable: 1/2/5/10 min), plus on Mac wake and on manual refresh
 - Notification when a window drops below a threshold (default 20%, configurable) — fired once per window per reset cycle
-- Per-provider show/hide toggles, launch-at-login, and staged OK/Cancel edits in Settings; OpenCode Go, OpenCode Credits, MiniMax, Cursor, Kimi, and xAI are off by default
+- Per-provider show/hide toggles, launch-at-login, and staged OK/Cancel edits in Settings; OpenCode Go, OpenCode Credits, MiniMax, Cursor, Kimi, xAI, and Cloudflare are off by default
 - Optional Cursor dashboard shortcut: turn on Cursor in Settings → Providers to add **Open usage dashboard** to the dropdown. Cursor usage is no longer polled or shown as a percentage in the menu bar.
 - Menu-bar-only app (`LSUIElement`): no Dock icon
 
@@ -25,6 +25,7 @@ Access is strictly **read-only** of CLI/browser/IDE state: the app borrows crede
 | OpenCode Go | Reads only Chrome's `auth` or `__Host-auth` cookie for `opencode.ai`, discovers the qualifying workspace (or uses the optional Settings override), then reads `https://opencode.ai/workspace/<workspace-id>/go` |
 | Kimi | Reads the OpenCode `auth.json` `moonshotai` key (read-only) → `GET https://api.moonshot.ai/v1/users/me/balance` (remaining USD balance; hidden by default) |
 | xAI | Settings team ID + management key (Keychain) → `GET https://management-api.x.ai/v1/billing/teams/{team_id}/prepaid/balance` (prepaid USD remaining; hidden by default). Not Cursor Grok Bot and not SuperGrok. |
+| Cloudflare | Settings account ID + API token (Keychain) → `GET https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/billing/credit-balance` (AI Gateway credits remaining in USD; hidden by default). |
 
 Background polls read the Keychain in a prompt-proof mode: if macOS would need to ask for permission, the read fails silently, so a Keychain dialog can only appear from a manual **Refresh now**. The app never refreshes OAuth tokens or imported browser cookies. Claude can fall back to its statusline cache; other unavailable providers degrade to a greyed stale display while preserving their last-known usage.
 
@@ -63,6 +64,19 @@ An ad-hoc signature pins the Keychain grant to the exact binary hash, so **every
 1. Create a self-signed cert once in **Keychain Access › Certificate Assistant › Create a Certificate…** — Identity Type *Self-Signed Root*, Certificate Type *Code Signing* (e.g. named `AIUsageBar Signing`). It does not need to be trusted for Gatekeeper; `codesign` only needs its private key.
 2. Build with `CODESIGN_IDENTITY="AIUsageBar Signing" ./scripts/bundle.sh`. The signature's designated requirement is then pinned to the certificate rather than the binary hash, so it stays constant across rebuilds.
 3. Click **Always Allow** once for each item — the grant now persists until the certificate changes.
+
+### Cloudflare AI Gateway credits
+
+In **Settings › Providers**, turn on **Cloudflare** and expand its row. Enter the
+32-character hexadecimal Cloudflare account ID and paste an account-wide API token
+with **AI Gateway Metadata Read**. If Cloudflare does not offer that permission,
+use **AI Gateway Read**, which grants broader read access. A token restricted to
+one gateway cannot read the account balance. Click **OK**, then **Refresh now**.
+
+The menu bar shows whole dollars (`Cf $12`), rounded down. The dropdown shows
+**AI Gateway credits** with cents, including negative balances. The app never
+reads a percentage from this balance, sends no low-usage warnings for it, and
+does not show payment details or change billing settings.
 
 ### Claude statusline cache setup
 

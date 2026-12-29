@@ -137,6 +137,7 @@ public enum ProviderID: CaseIterable, Hashable, Sendable {
     case cursor
     case kimi
     case xai
+    case cloudflare
 
     /// Providers that ship hidden: their menu-bar row, dropdown entry, and
     /// default Settings visibility all skip them until they are explicitly
@@ -144,14 +145,14 @@ public enum ProviderID: CaseIterable, Hashable, Sendable {
     /// site that needs to special-case a default-hidden provider reads from
     /// here rather than maintaining its own list.
     public static let defaultHiddenProviders: Set<ProviderID> = [
-        .openCodeGo, .openCodeCredits, .miniMax, .cursor, .kimi, .xai,
+        .openCodeGo, .openCodeCredits, .miniMax, .cursor, .kimi, .xai, .cloudflare,
     ]
 
     /// Providers whose product is a dollar remaining-balance, not percent
     /// windows. They stay out of tone and threshold notifications.
     public var reportsCreditsBalance: Bool {
         switch self {
-        case .openCodeCredits, .kimi, .xai:
+        case .openCodeCredits, .kimi, .xai, .cloudflare:
             return true
         case .claude, .codex, .openCodeGo, .miniMax, .cursor:
             return false
@@ -240,6 +241,8 @@ private extension ProviderID {
             return "Kimi"
         case .xai:
             return "xAI"
+        case .cloudflare:
+            return "Cloudflare"
         }
     }
 }
@@ -2823,7 +2826,7 @@ private extension ProviderUsage {
             return "\(fiveHourRemaining)/\(weeklyRemaining)"
         case .openCodeGo:
             return "\(fiveHour.percentRemaining.map(String.init) ?? "--")/\(weekly.percentRemaining.map(String.init) ?? "--")/\(monthly?.percentRemaining.map(String.init) ?? "--")"
-        case .openCodeCredits, .kimi, .xai:
+        case .openCodeCredits, .kimi, .xai, .cloudflare:
             // Current Balance (wallet), not monthly remaining. Rounded
             // down: a balance display must never claim money the user
             // doesn't have (percent segments round to nearest, but that
@@ -2866,7 +2869,7 @@ private func remainingPlaceholder(for provider: ProviderID) -> String {
         return "--/--"
     case .cursor:
         return "--/--"
-    case .kimi, .xai:
+    case .kimi, .xai, .cloudflare:
         return "--"
     }
 }
@@ -2890,6 +2893,8 @@ private extension ProviderID {
             return "Km"
         case .xai:
             return "Xa"
+        case .cloudflare:
+            return "Cf"
         }
     }
 }

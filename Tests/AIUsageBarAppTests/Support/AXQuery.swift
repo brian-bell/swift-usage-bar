@@ -11,6 +11,7 @@ struct AXNodeSnapshot: Sendable {
     let label: String?
     let value: String?
     let role: String?
+    let subrole: String?
 
     init(element: AXUIElement) {
         self.identifier = Self.axString(element, kAXIdentifierAttribute as String)
@@ -25,6 +26,7 @@ struct AXNodeSnapshot: Sendable {
         }
         self.value = Self.axString(element, kAXValueAttribute as String)
         self.role = Self.axString(element, kAXRoleAttribute as String)
+        self.subrole = Self.axString(element, kAXSubroleAttribute as String)
     }
 
     private static func axString(_ element: AXUIElement, _ attribute: String) -> String? {

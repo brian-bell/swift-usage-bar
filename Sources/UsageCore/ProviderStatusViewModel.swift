@@ -364,11 +364,13 @@ public extension ProviderDataSource {
             case .claudeWebSession, .claudeOAuthAPI, .codexAPI,
                  .openCodeGoChromeCookie, .openCodeCreditsChromeCookie,
                  .minimaxTokenPlanAPI, .cursorUsageSummary, .kimiOpenPlatformBalance,
-                 .xaiPrepaidBalance:
+                 .xaiPrepaidBalance, .cloudflareAIGatewayBalance:
                 return "Network error"
             }
         case .tokenExpired:
             switch self {
+            case .cloudflareAIGatewayBalance:
+                return "API token rejected"
             case .minimaxTokenPlanAPI, .kimiOpenPlatformBalance, .xaiPrepaidBalance:
                 // An `sk-…` API key doesn't expire on the wire the way an
                 // OAuth token does — the server rejects it, so name the cause.
@@ -380,6 +382,8 @@ public extension ProviderDataSource {
             }
         case .sessionExpired:
             switch self {
+            case .cloudflareAIGatewayBalance:
+                return "API token rejected"
             case .minimaxTokenPlanAPI, .kimiOpenPlatformBalance, .xaiPrepaidBalance:
                 return "Key rejected"
             case .claudeWebSession, .claudeOAuthAPI, .claudeStatuslineCache,
@@ -405,6 +409,8 @@ public extension ProviderDataSource {
                 return "No cache file"
             case .codexAppServer:
                 return "Desktop sign-in unavailable"
+            case .cloudflareAIGatewayBalance:
+                return "Not set up"
             case .claudeOAuthAPI, .codexAPI, .minimaxTokenPlanAPI, .cursorUsageSummary,
                  .kimiOpenPlatformBalance, .xaiPrepaidBalance:
                 return "No credential found"
@@ -458,6 +464,9 @@ private extension ProviderID {
                 management key (not an inference API key) and team ID. Cursor Grok Bot \
                 and SuperGrok are different products.
                 """
+        case .cloudflare:
+            return "Use an account-wide token with AI Gateway Metadata Read. "
+                + "If unavailable, use AI Gateway Read."
         }
     }
 
@@ -536,6 +545,10 @@ private extension ProviderID {
             return prefix + "The xAI management key was rejected. Create a Management Key in "
                 + "console.x.ai (not an inference API key), then choose Refresh Now from "
                 + "the menu bar."
+        case (.cloudflare, .credentialUnavailable):
+            return prefix + "Add the Cloudflare account ID and API token below, then choose Refresh Now."
+        case (.cloudflare, .tokenExpired), (.cloudflare, .sessionExpired):
+            return prefix + "Check the token’s account and permissions, then choose Refresh Now."
         case (_, .networkError):
             return prefix + "Check your network connection, then choose Refresh Now from "
                 + "the menu bar."
@@ -568,6 +581,8 @@ private extension ProviderID {
             return "Kimi"
         case .xai:
             return "xAI"
+        case .cloudflare:
+            return "Cloudflare"
         }
     }
 }
@@ -600,6 +615,8 @@ private extension StaleReason {
                 return "Kimi key rejected"
             case .xai:
                 return "xAI management key rejected"
+            case .cloudflare:
+                return "Cloudflare API token rejected"
             }
         case .credentialUnavailable:
             switch provider {
@@ -619,6 +636,8 @@ private extension StaleReason {
                 return "No Kimi key found"
             case .xai:
                 return "No management key or team ID"
+            case .cloudflare:
+                return "Not set up"
             }
         case .sessionExpired:
             switch provider {
@@ -636,12 +655,14 @@ private extension StaleReason {
                 return "Kimi key rejected"
             case .xai:
                 return "xAI management key rejected"
+            case .cloudflare:
+                return "Cloudflare API token rejected"
             }
         case .workspaceSelectionRequired:
             switch provider {
             case .openCodeGo, .openCodeCredits:
                 return "Choose a workspace in Settings"
-            case .claude, .codex, .miniMax, .cursor, .kimi, .xai:
+            case .claude, .codex, .miniMax, .cursor, .kimi, .xai, .cloudflare:
                 return "Workspace selection required"
             }
         }
