@@ -11,6 +11,7 @@ enum AccessibilityID {
         case monthly
         case fable
         case grokBot
+        case geminiModel
     }
 
     /// Always present on the combined menu-bar label element. Empty state is
@@ -62,6 +63,8 @@ enum AccessibilityID {
             return "xai"
         case .cloudflare:
             return "cloudflare"
+        case .gemini:
+            return "gemini"
         }
     }
 

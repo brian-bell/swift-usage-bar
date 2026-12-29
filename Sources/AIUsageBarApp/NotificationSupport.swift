@@ -185,6 +185,8 @@ private extension ProviderID {
             return "xai"
         case .cloudflare:
             return "cloudflare"
+        case .gemini:
+            return "gemini"
         }
     }
 }

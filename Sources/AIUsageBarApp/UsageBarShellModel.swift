@@ -386,6 +386,7 @@ extension UsageBarShellModel {
                 tokenStore: cloudflareTokenStore,
                 accountID: { settingsStore.cloudflareAccountID }
             ),
+            .gemini: GeminiUsageProvider(),
         ]
     }
 

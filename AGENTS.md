@@ -10,8 +10,8 @@ the code disagree, the code and its tests win.
 ## What this is
 
 **AIUsageBar**: a native macOS menu bar app (SwiftUI `MenuBarExtra`, macOS
-14+) showing **percent remaining** for Claude, Codex, OpenCode Go, and MiniMax,
-plus remaining-balance providers for the **OpenCode workspace
+14+) showing **percent remaining** for Claude, Codex, OpenCode Go, MiniMax,
+and Gemini, plus remaining-balance providers for the **OpenCode workspace
 credit balance** (`Oc $47`), **Kimi Open Platform** (`Km $12`,
 `api.moonshot.ai` only), **xAI API prepaid credits** (`Xa $10`,
 `management-api.x.ai` only), and **Cloudflare AI Gateway credits** (`Cf $12`,
@@ -35,7 +35,9 @@ which maps its Fable row from the same optional. Codex uses the same
 `5h/weekly` pair when the payload carries a five-hour window, and weekly
 alone when it does not. Fable is display-only and stays out of tone and
 threshold notifications. The inactive Cursor summary and Grok Bot mappings are retained in UsageCore
-with their sanitized fixtures.
+with their sanitized fixtures. Gemini is hidden by default (`Gm`). It shows
+only reported Antigravity Gemini windows; a separate model's weekly limit is
+display-only.
 
 ## Build, test, run
 
@@ -78,7 +80,9 @@ fake shell-model wiring from `Tests/AIUsageBarAppTests/Support/`, never
   OAuth/key refresh, or anything that could mutate CLI state (see
   `docs/PLAN.md` non-goals). Sole approved exceptions: invoking OpenAI's signed
   Codex desktop `app-server` for `initialize` / `initialized` /
-  `account/rateLimits/read` — no other RPC; and storing the xAI **management**
+  `account/rateLimits/read` — no other RPC; running Google's signed
+  Antigravity CLI for `agy usage --json` — no other command (the app checks
+  the CLI version separately); and storing the xAI **management**
   key and the Cloudflare API token the user pastes in Settings into
   AIUsageBar-owned Keychain items.
   Inference keys, OpenCode `xai` entries, and SuperGrok OAuth are not written

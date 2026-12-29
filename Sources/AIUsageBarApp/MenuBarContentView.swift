@@ -137,6 +137,9 @@ private struct ProviderUsageRowView: View {
                     window: .grokBot
                 )
             }
+            if let geminiModel = row.geminiModelWeekly {
+                UsageWindowRowView(row: geminiModel, provider: row.provider, window: .geminiModel)
+            }
             if let credits = row.credits {
                 CreditsRowView(row: credits, provider: row.provider)
             }

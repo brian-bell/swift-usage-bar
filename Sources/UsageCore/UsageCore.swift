@@ -65,6 +65,8 @@ public struct ProviderUsage: Equatable, Sendable {
     /// request fails. Display-only: stays out of tone and thresholds like
     /// Fable, so a broken Bot meter cannot fail Cursor Models / Other.
     public let grokBot: UsageWindow?
+    /// Independent Gemini model quota does not participate in tone or warnings.
+    public let geminiModelWeekly: UsageWindow?
     /// Dollar remaining-balance, set only by credits-style providers
     /// (OpenCode Credits, Kimi Open Platform, xAI prepaid). It renders as
     /// that provider's menu-bar segment and dropdown row, and is excluded
@@ -79,6 +81,7 @@ public struct ProviderUsage: Equatable, Sendable {
         monthly: UsageWindow? = nil,
         fable: UsageWindow? = nil,
         grokBot: UsageWindow? = nil,
+        geminiModelWeekly: UsageWindow? = nil,
         credits: CreditBalance? = nil
     ) {
         self.fiveHour = fiveHour
@@ -86,6 +89,7 @@ public struct ProviderUsage: Equatable, Sendable {
         self.monthly = monthly
         self.fable = fable
         self.grokBot = grokBot
+        self.geminiModelWeekly = geminiModelWeekly
         self.credits = credits
     }
 
@@ -96,6 +100,7 @@ public struct ProviderUsage: Equatable, Sendable {
             monthly: monthly,
             fable: fable,
             grokBot: grokBot,
+            geminiModelWeekly: geminiModelWeekly,
             credits: credits
         )
     }
@@ -138,6 +143,7 @@ public enum ProviderID: CaseIterable, Hashable, Sendable {
     case kimi
     case xai
     case cloudflare
+    case gemini
 
     /// Providers that ship hidden: their menu-bar row, dropdown entry, and
     /// default Settings visibility all skip them until they are explicitly
@@ -145,7 +151,7 @@ public enum ProviderID: CaseIterable, Hashable, Sendable {
     /// site that needs to special-case a default-hidden provider reads from
     /// here rather than maintaining its own list.
     public static let defaultHiddenProviders: Set<ProviderID> = [
-        .openCodeGo, .openCodeCredits, .miniMax, .cursor, .kimi, .xai, .cloudflare,
+        .openCodeGo, .openCodeCredits, .miniMax, .cursor, .kimi, .xai, .cloudflare, .gemini,
     ]
 
     /// Providers whose product is a dollar remaining-balance, not percent
@@ -154,7 +160,7 @@ public enum ProviderID: CaseIterable, Hashable, Sendable {
         switch self {
         case .openCodeCredits, .kimi, .xai, .cloudflare:
             return true
-        case .claude, .codex, .openCodeGo, .miniMax, .cursor:
+        case .claude, .codex, .openCodeGo, .miniMax, .cursor, .gemini:
             return false
         }
     }
@@ -174,6 +180,7 @@ public enum StaleReason: Equatable, Sendable {
     case credentialUnavailable
     case workspaceSelectionRequired
     case sessionExpired
+    case gemini(GeminiUnavailableReason)
 }
 
 public enum ProviderState: Equatable, Sendable {
@@ -243,6 +250,8 @@ private extension ProviderID {
             return "xAI"
         case .cloudflare:
             return "Cloudflare"
+        case .gemini:
+            return "Gemini"
         }
     }
 }
@@ -845,6 +854,7 @@ public actor UsagePoller {
     // poll so the user-requested prompt isn't downgraded to a silent one.
     private var pollMode: CredentialAccessMode = .background
     private var pendingPollMode: CredentialAccessMode = .background
+    private var lastGeminiCompletion: Date?
     private var pollGeneration: UInt64 = 0
     private var timerGeneration: UInt64 = 0
     private var timerTask: Task<Void, Never>?
@@ -1033,6 +1043,7 @@ public actor UsagePoller {
         let thresholdNotifier = thresholdNotifier
         let thresholdProvider = thresholdProvider
         let mode = pollMode
+        let lastGeminiCompletion = lastGeminiCompletion
 
         await withTaskGroup(of: ProviderPollResult?.self) { group in
             for (providerID, provider) in providers {
@@ -1051,6 +1062,11 @@ public actor UsagePoller {
                     }
 
                     let attemptedAt = await clock.now
+                    if providerID == .gemini, mode == .background,
+                       let lastGeminiCompletion,
+                       attemptedAt.timeIntervalSince(lastGeminiCompletion) < GeminiUsageProvider.backgroundInterval {
+                        return nil
+                    }
                     if Task.isCancelled {
                         return nil
                     }
@@ -1084,6 +1100,10 @@ public actor UsagePoller {
 
                 guard isRunning, generation == pollGeneration, lifecycle.isCurrent(generation), !Task.isCancelled else {
                     continue
+                }
+
+                if result.provider == .gemini {
+                    self.lastGeminiCompletion = result.completedAt
                 }
 
                 let lifecycle = lifecycle
@@ -2431,7 +2451,7 @@ public enum MenuBarTitleFormatter {
                 return MenuBarTitleSegment(
                     provider: provider,
                     value: remainingPlaceholder(for: provider),
-                    isStale: false
+                    isStale: provider == .gemini
                 )
             case .hidden:
                 return nil
@@ -2824,6 +2844,13 @@ private extension ProviderUsage {
             }
             let weeklyRemaining = weekly.percentRemaining.map(String.init) ?? "--"
             return "\(fiveHourRemaining)/\(weeklyRemaining)"
+        case .gemini:
+            let shared = [fiveHour.percentRemaining, weekly.percentRemaining]
+            if let model = geminiModelWeekly?.percentRemaining {
+                return (shared + [model]).map { $0.map(String.init) ?? "--" }.joined(separator: "/")
+            }
+            let windows = shared.compactMap { $0 }
+            return windows.isEmpty ? "--" : windows.map(String.init).joined(separator: "/")
         case .openCodeGo:
             return "\(fiveHour.percentRemaining.map(String.init) ?? "--")/\(weekly.percentRemaining.map(String.init) ?? "--")/\(monthly?.percentRemaining.map(String.init) ?? "--")"
         case .openCodeCredits, .kimi, .xai, .cloudflare:
@@ -2869,7 +2896,7 @@ private func remainingPlaceholder(for provider: ProviderID) -> String {
         return "--/--"
     case .cursor:
         return "--/--"
-    case .kimi, .xai, .cloudflare:
+    case .kimi, .xai, .cloudflare, .gemini:
         return "--"
     }
 }
@@ -2895,6 +2922,8 @@ private extension ProviderID {
             return "Xa"
         case .cloudflare:
             return "Cf"
+        case .gemini:
+            return "Gm"
         }
     }
 }
