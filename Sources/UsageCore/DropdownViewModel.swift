@@ -62,6 +62,7 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
     /// Cursor Grok Bot weekly allowance. Omitted when Sand reports no
     /// included limit or the extra request fails.
     public let grokBot: DropdownUsageWindowRow?
+    public let geminiModelWeekly: DropdownUsageWindowRow?
     /// Workspace credit balance — the OpenCode Credits provider's one row.
     /// Never participates in tone, threshold, or the menu-bar percent scale.
     public let credits: DropdownCreditsRow?
@@ -122,6 +123,9 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
                     locale: locale
                 )
             }
+            self.geminiModelWeekly = usage.geminiModelWeekly.map {
+                DropdownUsageWindowRow(title: "Model", usageWindow: $0, now: now, calendar: calendar, locale: locale)
+            }
             self.credits = usage.credits.map {
                 DropdownCreditsRow(credits: $0, locale: locale, title: provider.creditsTitle)
             }
@@ -168,6 +172,9 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
                     locale: locale
                 )
             }
+            self.geminiModelWeekly = usage.geminiModelWeekly.map {
+                DropdownUsageWindowRow(title: "Model", usageWindow: $0, now: now, calendar: calendar, locale: locale)
+            }
             self.credits = usage.credits.map {
                 DropdownCreditsRow(credits: $0, locale: locale, title: provider.creditsTitle)
             }
@@ -186,6 +193,7 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
                 : nil
             self.fable = nil
             self.grokBot = nil
+            self.geminiModelWeekly = nil
             self.credits = provider.reportsCreditsBalance ? .placeholder(for: provider) : nil
             self.statusTone = nil
         case .hidden:
@@ -202,6 +210,7 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
                 : nil
             self.fable = nil
             self.grokBot = nil
+            self.geminiModelWeekly = nil
             self.credits = provider.reportsCreditsBalance ? .placeholder(for: provider) : nil
             self.statusTone = nil
         }
@@ -382,6 +391,8 @@ private extension ProviderID {
             return "xAI"
         case .cloudflare:
             return "Cloudflare"
+        case .gemini:
+            return "Gemini"
         }
     }
 
@@ -413,7 +424,7 @@ private extension ProviderID {
         guard showsWeeklyWindow else {
             return nil
         }
-        if self == .cursor, usageWindow.percentRemaining == nil {
+        if (self == .cursor || self == .gemini), usageWindow.percentRemaining == nil {
             return nil
         }
         return DropdownUsageWindowRow(
@@ -439,7 +450,7 @@ private extension ProviderID {
             return true
         case .cursor:
             return false
-        case .kimi, .xai, .cloudflare:
+        case .kimi, .xai, .cloudflare, .gemini:
             return false
         }
     }
@@ -458,6 +469,8 @@ private extension StaleReason {
     /// again in Chrome" and tell the user to fix the wrong service.
     func dropdownMessage(for provider: ProviderID) -> String {
         switch self {
+        case .gemini(let reason):
+            return reason.message
         case .parseFailure:
             return "parse failure"
         case .unsupportedUsageFormat:
@@ -479,7 +492,7 @@ private extension StaleReason {
                 return "management key rejected; create a key in console.x.ai"
             case .cloudflare:
                 return "API token rejected"
-            case .claude, .codex, .openCodeGo, .openCodeCredits, .cursor:
+            case .claude, .codex, .openCodeGo, .openCodeCredits, .cursor, .gemini:
                 return "token expired"
             }
         case .credentialUnavailable:
@@ -492,7 +505,7 @@ private extension StaleReason {
                 return "no management key or team ID"
             case .cloudflare:
                 return "not set up"
-            case .claude, .codex, .openCodeGo, .miniMax, .cursor, .kimi:
+            case .claude, .codex, .openCodeGo, .miniMax, .cursor, .kimi, .gemini:
                 return "credential unavailable"
             }
         case .workspaceSelectionRequired:
@@ -501,7 +514,7 @@ private extension StaleReason {
                 return "select an OpenCode Go workspace in Settings"
             case .openCodeCredits:
                 return "select an OpenCode workspace in Settings"
-            case .claude, .codex, .miniMax, .cursor, .kimi, .xai, .cloudflare:
+            case .claude, .codex, .miniMax, .cursor, .kimi, .xai, .cloudflare, .gemini:
                 // Unreachable in practice (no other provider surfaces this
                 // reason today), but the alternative would be to point
                 // Claude/Codex/MiniMax/Kimi/xAI at a Settings field that only
@@ -514,6 +527,8 @@ private extension StaleReason {
                 return "OpenCode session expired; sign in again in Chrome"
             case .claude:
                 return "claude.ai session expired; sign in again in Chrome"
+            case .gemini:
+                return "Antigravity is signed out"
             case .codex:
                 return "Codex session expired; sign in again in the Codex app"
             case .miniMax:

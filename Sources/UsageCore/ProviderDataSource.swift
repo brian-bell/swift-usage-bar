@@ -31,6 +31,7 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
     /// xAI developer API: prepaid ledger authenticated by a management key.
     case xaiPrepaidBalance
     case cloudflareAIGatewayBalance
+    case geminiAntigravity
 
     public var provider: ProviderID {
         switch self {
@@ -52,6 +53,8 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
             return .xai
         case .cloudflareAIGatewayBalance:
             return .cloudflare
+        case .geminiAntigravity:
+            return .gemini
         }
     }
 
@@ -80,6 +83,8 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
             return "xAI prepaid balance API"
         case .cloudflareAIGatewayBalance:
             return "Cloudflare AI Gateway billing API"
+        case .geminiAntigravity:
+            return "Antigravity CLI"
         }
     }
 
@@ -106,6 +111,8 @@ public enum ProviderDataSource: Hashable, Sendable, CaseIterable {
             return "xAI prepaid \u{00B7} Management key"
         case .cloudflareAIGatewayBalance:
             return "AI Gateway credits \u{00B7} API token"
+        case .geminiAntigravity:
+            return "Antigravity CLI \u{00B7} Google sign-in"
         }
     }
 }
@@ -134,6 +141,8 @@ public extension ProviderID {
             return [.xaiPrepaidBalance]
         case .cloudflare:
             return [.cloudflareAIGatewayBalance]
+        case .gemini:
+            return [.geminiAntigravity]
         }
     }
 }

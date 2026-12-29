@@ -19,7 +19,7 @@ func providerIconAssetsLoadForAllProviders() throws {
         false, // .kimi
         false, // .xai
         false, // .cloudflare
-
+        false, // .gemini
     ])
     for provider in ProviderID.allCases where ProviderIconAsset.hasAsset(for: provider) {
         let image = try #require(ProviderIconAsset.image(for: provider))

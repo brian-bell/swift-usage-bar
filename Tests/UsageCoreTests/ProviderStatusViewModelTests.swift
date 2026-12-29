@@ -368,7 +368,7 @@ func providerStatusCoversEveryProviderInStableOrder() {
     #expect(model.rows.map(\.provider) == ProviderID.allCases)
     // SWUB-4 appends Cloudflare without changing the existing Settings labels or order.
     #expect(model.rows.map(\.providerName) == [
-        "Claude", "Codex", "OpenCode Go", "OpenCode Credits", "MiniMax", "Cursor", "Kimi", "xAI", "Cloudflare",
+        "Claude", "Codex", "OpenCode Go", "OpenCode Credits", "MiniMax", "Cursor", "Kimi", "xAI", "Cloudflare", "Gemini",
     ])
     #expect(model.rows.map(\.id) == ProviderID.allCases)
 }

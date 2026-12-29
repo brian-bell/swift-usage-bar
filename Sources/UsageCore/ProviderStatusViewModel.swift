@@ -345,6 +345,8 @@ public extension ProviderDataSource {
     /// expired" next to "Chrome cookie · opencode.ai") would be noise.
     func chainFailureSummary(for reason: StaleReason) -> String {
         switch reason {
+        case .gemini(let reason):
+            return reason.message
         case .parseFailure:
             return "Unexpected response"
         case .unsupportedUsageFormat:
@@ -364,7 +366,7 @@ public extension ProviderDataSource {
             case .claudeWebSession, .claudeOAuthAPI, .codexAPI,
                  .openCodeGoChromeCookie, .openCodeCreditsChromeCookie,
                  .minimaxTokenPlanAPI, .cursorUsageSummary, .kimiOpenPlatformBalance,
-                 .xaiPrepaidBalance, .cloudflareAIGatewayBalance:
+                 .xaiPrepaidBalance, .cloudflareAIGatewayBalance, .geminiAntigravity:
                 return "Network error"
             }
         case .tokenExpired:
@@ -377,7 +379,7 @@ public extension ProviderDataSource {
                 return "Key rejected"
             case .claudeWebSession, .claudeOAuthAPI, .claudeStatuslineCache,
                  .codexAPI, .codexAppServer, .openCodeGoChromeCookie,
-                 .openCodeCreditsChromeCookie, .cursorUsageSummary:
+                 .openCodeCreditsChromeCookie, .cursorUsageSummary, .geminiAntigravity:
                 return "Token expired"
             }
         case .sessionExpired:
@@ -388,7 +390,7 @@ public extension ProviderDataSource {
                 return "Key rejected"
             case .claudeWebSession, .claudeOAuthAPI, .claudeStatuslineCache,
                  .codexAPI, .codexAppServer, .openCodeGoChromeCookie,
-                 .openCodeCreditsChromeCookie, .cursorUsageSummary:
+                 .openCodeCreditsChromeCookie, .cursorUsageSummary, .geminiAntigravity:
                 return "Session expired"
             }
         case .workspaceSelectionRequired:
@@ -412,7 +414,7 @@ public extension ProviderDataSource {
             case .cloudflareAIGatewayBalance:
                 return "Not set up"
             case .claudeOAuthAPI, .codexAPI, .minimaxTokenPlanAPI, .cursorUsageSummary,
-                 .kimiOpenPlatformBalance, .xaiPrepaidBalance:
+                 .kimiOpenPlatformBalance, .xaiPrepaidBalance, .geminiAntigravity:
                 return "No credential found"
             }
         }
@@ -458,6 +460,8 @@ private extension ProviderID {
                 Reads only the OpenCode auth.json key for Moonshot AI (Kimi Open Platform). \
                 All access is read-only.
                 """
+        case .gemini:
+            return "Runs the signed Google Antigravity CLI for Gemini quota only. AIUsageBar never reads your Google sign-in."
         case .xai:
             return """
                 Reads the prepaid credit balance from xAI's Management API. Requires a \
@@ -477,6 +481,8 @@ private extension ProviderID {
     func recoveryCallout(for reason: StaleReason) -> String {
         let prefix = "Showing last-known data. "
         switch (self, reason) {
+        case (_, .gemini(let reason)):
+            return reason.recovery
         case (.claude, .tokenExpired):
             return prefix + "Run Claude Code once to refresh its OAuth token, then choose "
                 + "Refresh Now from the menu bar."
@@ -557,6 +563,8 @@ private extension ProviderID {
         case (_, .parseFailure):
             return prefix + "The service returned an unexpected response; this usually "
                 + "clears on its own."
+        case (.gemini, .credentialUnavailable), (.gemini, .sessionExpired), (.gemini, .tokenExpired):
+            return prefix + "Check your Antigravity sign-in, then choose Refresh Now from the menu bar."
         case (_, .workspaceSelectionRequired):
             return prefix + "Choose a workspace in Settings, then choose Refresh Now from "
                 + "the menu bar."
@@ -583,6 +591,8 @@ private extension ProviderID {
             return "xAI"
         case .cloudflare:
             return "Cloudflare"
+        case .gemini:
+            return "Gemini"
         }
     }
 }
@@ -593,6 +603,8 @@ private extension StaleReason {
     /// different fix (a Claude token expiring is not an OpenCode cookie expiring).
     func statusSummary(for provider: ProviderID) -> String {
         switch self {
+        case .gemini(let reason):
+            return reason.message
         case .parseFailure:
             return "Unexpected response format"
         case .unsupportedUsageFormat:
@@ -617,6 +629,8 @@ private extension StaleReason {
                 return "xAI management key rejected"
             case .cloudflare:
                 return "Cloudflare API token rejected"
+            case .gemini:
+                return "Antigravity sign-in rejected"
             }
         case .credentialUnavailable:
             switch provider {
@@ -638,6 +652,8 @@ private extension StaleReason {
                 return "No management key or team ID"
             case .cloudflare:
                 return "Not set up"
+            case .gemini:
+                return "No Antigravity sign-in found"
             }
         case .sessionExpired:
             switch provider {
@@ -657,12 +673,14 @@ private extension StaleReason {
                 return "xAI management key rejected"
             case .cloudflare:
                 return "Cloudflare API token rejected"
+            case .gemini:
+                return "Antigravity sign-in rejected"
             }
         case .workspaceSelectionRequired:
             switch provider {
             case .openCodeGo, .openCodeCredits:
                 return "Choose a workspace in Settings"
-            case .claude, .codex, .miniMax, .cursor, .kimi, .xai, .cloudflare:
+            case .claude, .codex, .miniMax, .cursor, .kimi, .xai, .cloudflare, .gemini:
                 return "Workspace selection required"
             }
         }

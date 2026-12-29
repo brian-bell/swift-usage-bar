@@ -23,8 +23,7 @@ func settingsStoreReturnsDefaultsWhenNothingHasBeenSaved() {
 
 @Test
 func providerIDIsHiddenByDefaultReportsMembershipInTheSingleSourceOfTruth() {
-    // SWUB-4 adds Cloudflare to the hidden list without changing another provider's default.
-    #expect(ProviderID.defaultHiddenProviders == [.openCodeGo, .openCodeCredits, .miniMax, .cursor, .kimi, .xai, .cloudflare])
+    #expect(ProviderID.defaultHiddenProviders == [.openCodeGo, .openCodeCredits, .miniMax, .cursor, .kimi, .xai, .cloudflare, .gemini])
     #expect(!ProviderID.claude.isHiddenByDefault)
     #expect(!ProviderID.codex.isHiddenByDefault)
     #expect(ProviderID.openCodeGo.isHiddenByDefault)

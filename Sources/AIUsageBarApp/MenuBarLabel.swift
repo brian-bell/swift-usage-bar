@@ -152,6 +152,8 @@ enum MenuBarLabelImage {
             return "Xa"
         case .cloudflare:
             return "Cf"
+        case .gemini:
+            return "Gm"
         }
     }
 }
