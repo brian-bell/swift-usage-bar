@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import Testing
 import UsageCore
@@ -5,79 +6,93 @@ import UsageCore
 @testable import AIUsageBarApp
 
 extension HostedUITests {
-    @Test
-    func cursorDashboardReplacesMenuParseFailure() throws {
-        // The approved dashboard replaces the failed automatic meter.
+    @Test(arguments: [false, true])
+    func cursorMenuKeepsDashboardBesideWeeklyReading(stale: Bool) throws {
+        let usage = ProviderUsage(fiveHour: .init(percentRemaining: nil, resetsAt: nil),
+                                  weekly: .init(percentRemaining: 57, resetsAt: uiTestNow.addingTimeInterval(33_120)))
+        let state: ProviderState = stale ? .stale(last: usage, reason: .cursorCLI(.signInRequired))
+            : .fresh(usage, asOf: uiTestNow)
         let (host, model) = onMain {
             let store = SettingsStore(defaults: isolatedDefaults())
             store.setProvider(.cursor, visible: true)
-            let model = UsageBarShellModel(
-                appState: AppState(providerStates: [.cursor: .stale(last: nil, reason: .parseFailure)]),
-                settingsStore: store,
-                usageController: RecordingUsageController(),
-                launchAtLoginManager: RecordingLaunchAtLoginManager()
-            )
-            let view = MenuBarContentView(model: model).environment(\.colorScheme, .light)
-            return (UITestHost.dropdown(view), model)
+            let model = UsageBarShellModel(appState: appState([.cursor: state]), settingsStore: store,
+                usageController: RecordingUsageController(), launchAtLoginManager: RecordingLaunchAtLoginManager(),
+                now: { uiTestNow })
+            return (UITestHost.dropdown(MenuBarContentView(model: model).environment(\.colorScheme, .light)), model)
         }
         defer { onMain { host.close() } }
         let ax = AXQuery(windowTitle: host.windowTitle)
         try #require(pollUntil { ax.exists(AccessibilityID.menuBarProvider(.cursor)) })
-        let link = ax.snapshot(label: "Open Cursor usage dashboard")
-        let stale = ax.exists(AccessibilityID.menuBarProviderStale(.cursor))
-        print("Hosted Cursor menu: dashboard link=\(link != nil), parse error label=\(stale)")
-        #expect(link != nil)
-        #expect(!stale)
-        #expect(!ax.exists(AccessibilityID.menuBarWindow(.cursor, .monthly)))
-        #expect(onMain { model.menuBarSegments.allSatisfy { $0.provider != .cursor } })
+        #expect(ax.snapshot(label: "Open Cursor usage dashboard") != nil)
+        #expect(ax.exists(AccessibilityID.menuBarWindow(.cursor, .weekly)))
+        #expect(ax.exists(AccessibilityID.menuBarWindowCountdown(.cursor, .weekly)))
+        #expect(ax.exists(AccessibilityID.menuBarProviderStale(.cursor)) == stale)
+        if stale { #expect(ax.firstValue(containing: "Sign in to Grok Build") != nil) }
+        #expect(onMain { model.menuBarSegments.first { $0.provider == .cursor } }
+                == MenuBarTitleSegment(provider: .cursor, value: "57", isStale: stale))
         onMain { model.setProvider(.cursor, visible: false) }
-        #expect(pollUntil { !ax.exists(AccessibilityID.menuBarProvider(.cursor)) })
+        #expect(pollUntil { ax.snapshot(label: "Open Cursor usage dashboard") == nil })
     }
 
-    @Test
-    func cursorSettingsExplainsDashboardMode() throws {
-        // The existing toggle controls the approved dashboard link, not a poller.
+    @Test func cursorWithoutAReadingStillOffersTheDashboard() throws {
         let host = onMain {
             let store = SettingsStore(defaults: isolatedDefaults())
             store.setProvider(.cursor, visible: true)
-            let model = UsageBarShellModel(
-                appState: AppState(providerStates: [.cursor: .stale(last: nil, reason: .parseFailure)]),
-                settingsStore: store,
-                usageController: RecordingUsageController(),
-                launchAtLoginManager: RecordingLaunchAtLoginManager()
-            )
-            return UITestHost.settings(
-                ProvidersSettingsPane(
-                    draft: .constant(.capture(from: model)),
-                    expandedProviders: .constant([.cursor]),
-                    statusRows: model.providerStatusViewModel.rows,
-                    cursorDashboardOnly: model.cursorDashboardOnly
-                )
-                .environment(\.colorScheme, .light)
-            )
+            let state: ProviderState = .stale(last: nil, reason: .cursorCLI(.usageUnavailable))
+            let model = shellModel(appState: appState([.cursor: state]), settingsStore: store)
+            return UITestHost.dropdown(MenuBarContentView(model: model).environment(\.colorScheme, .light))
+        }
+        defer { onMain { host.close() } }
+        let ax = AXQuery(windowTitle: host.windowTitle)
+        try #require(pollUntil { ax.exists(AccessibilityID.menuBarProvider(.cursor)) })
+        #expect(ax.snapshot(label: "Open Cursor usage dashboard") != nil)
+        #expect(ax.firstValue(containing: "No Cursor usage reported") != nil)
+        #expect(!ax.exists(AccessibilityID.menuBarWindow(.cursor, .weekly)))
+        #expect(!ax.exists(AccessibilityID.menuBarWindow(.cursor, .monthly)))
+    }
+
+    @Test func cursorSettingsNamesTheCLIAndItsFailure() throws {
+        let host = onMain {
+            let store = SettingsStore(defaults: isolatedDefaults())
+            store.setProvider(.cursor, visible: true)
+            let state: ProviderState = .stale(last: nil, reason: .cursorCLI(.cliMissing))
+            let model = shellModel(appState: appState([.cursor: state]), settingsStore: store)
+            return UITestHost.settings(ProvidersSettingsPane(draft: .constant(.capture(from: model)),
+                expandedProviders: .constant([.cursor]), statusRows: model.providerStatusViewModel.rows))
         }
         defer { onMain { host.close() } }
         let ax = AXQuery(windowTitle: host.windowTitle)
         try #require(pollUntil { ax.exists(role: "AXScrollArea") })
-        // Provider rows flatten AX identifiers in hosted Settings; static text
-        // may appear as an AX value rather than the combined status label.
-        let dashboard = pollUntil {
-            ax.firstValue(containing: "Dashboard only") != nil
-                || ax.firstLabel(containing: "Dashboard only") != nil
-        }
-        print("Hosted Cursor settings: dashboard only=\(dashboard)")
-        #expect(dashboard, "Cursor status missing. Tree:\n\(ax.dumpIdentifiers())")
+        #expect(ax.firstValue(containing: "Grok Build CLI") != nil)
+        #expect(ax.firstValue(containing: "Grok Build not installed") != nil
+                || ax.firstLabel(containing: "Grok Build not installed") != nil)
     }
 }
 
 @Test @MainActor
-func cursorDashboardDoesNotRegisterAnAutomaticProvider() {
-    // The approved dashboard must never read Cursor credentials on any poll.
+func cursorIsRegisteredForAutomaticUsage() {
     let settings = SettingsStore(defaults: isolatedDefaults())
-    settings.setProvider(.cursor, visible: true)
     let providers = UsageBarShellModel.liveProviders(
-        settingsStore: settings,
-        xaiKeyStore: InMemoryXAIManagementKeyStore()
+        settingsStore: settings, xaiKeyStore: InMemoryXAIManagementKeyStore()
     )
-    #expect(providers[.cursor] == nil)
+    #expect(providers[.cursor] != nil)
+}
+
+@Test @MainActor
+func staleCursorGlyphUsesTheTemplateAlphaWithoutChangingItsDimensions() throws {
+    // Cursor's approved stale state keeps its number but dims it in the menu bar.
+    let fresh = MenuBarTitleSegment(provider: .cursor, value: "~57", isStale: false)
+    let stale = MenuBarTitleSegment(provider: .cursor, value: "57", isStale: true)
+    let freshImage = try #require(MenuBarLabelImage.image(for: [fresh]))
+    let staleImage = try #require(MenuBarLabelImage.image(for: [stale]))
+    #expect(freshImage.size == staleImage.size)
+    #expect(try peakAlpha(staleImage) < peakAlpha(freshImage))
+}
+
+@MainActor private func peakAlpha(_ image: NSImage) throws -> CGFloat {
+    let data = try #require(image.tiffRepresentation)
+    let pixels = try #require(NSBitmapImageRep(data: data))
+    return (0..<pixels.pixelsHigh).lazy.flatMap { y in
+        (0..<pixels.pixelsWide).lazy.compactMap { x in pixels.colorAt(x: x, y: y)?.alphaComponent }
+    }.max() ?? 0
 }

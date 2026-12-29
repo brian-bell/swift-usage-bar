@@ -5,24 +5,23 @@ import UsageCore
 struct MenuBarContentView: View {
     @Bindable var model: UsageBarShellModel
     @Environment(\.openSettings) private var openSettings
-    static let cursorUsageDashboard = URL(string: "https://cursor.com/dashboard/usage")!
+    static let cursorUsageDashboard = URL(string: "https://grok.com/dashboard/usage")!
 
     var body: some View {
+        let rows = model.dropdownViewModel.rows
         VStack(alignment: .leading, spacing: 12) {
-            ForEach(model.dropdownViewModel.rows) { row in
+            ForEach(rows) { row in
                 ProviderUsageRowView(row: row)
             }
 
-            if model.showsCursorDashboard {
+            if model.isProviderVisible(.cursor), !rows.contains(where: { $0.provider == .cursor }) {
                 HStack {
                     ProviderIconView(provider: .cursor, size: 16)
                     Text("Cursor")
                         .font(.headline)
                         .accessibilityIdentifier(AccessibilityID.menuBarProvider(.cursor))
                     Spacer()
-                    Link("Open usage dashboard", destination: Self.cursorUsageDashboard)
-                        .font(.caption)
-                        .accessibilityLabel("Open Cursor usage dashboard")
+                    CursorDashboardLink()
                 }
             }
 
@@ -94,7 +93,9 @@ private struct ProviderUsageRowView: View {
                     .font(.headline)
                     .accessibilityIdentifier(AccessibilityID.menuBarProvider(row.provider))
                 Spacer()
-                if let staleMessage = row.staleMessage {
+                if row.provider == .cursor {
+                    CursorDashboardLink()
+                } else if let staleMessage = row.staleMessage {
                     Text(staleMessage)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -113,14 +114,16 @@ private struct ProviderUsageRowView: View {
                 UsageWindowRowView(
                     row: weekly,
                     provider: row.provider,
-                    window: .weekly
+                    window: .weekly,
+                    greysProgress: row.provider == .cursor && row.isStale
                 )
             }
             if let monthly = row.monthly {
                 UsageWindowRowView(
                     row: monthly,
                     provider: row.provider,
-                    window: .monthly
+                    window: .monthly,
+                    greysProgress: row.provider == .cursor && row.isStale
                 )
             }
             if let fable = row.fable {
@@ -143,8 +146,23 @@ private struct ProviderUsageRowView: View {
             if let credits = row.credits {
                 CreditsRowView(row: credits, provider: row.provider)
             }
+            if row.provider == .cursor, let message = row.staleMessage {
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier(AccessibilityID.menuBarProviderStale(.cursor))
+            }
         }
         .foregroundStyle(row.isStale ? .secondary : .primary)
+    }
+}
+
+private struct CursorDashboardLink: View {
+    var body: some View {
+        Link("Open usage dashboard", destination: MenuBarContentView.cursorUsageDashboard)
+            .font(.caption)
+            .foregroundStyle(Color.accentColor)
+            .accessibilityLabel("Open Cursor usage dashboard")
     }
 }
 
@@ -187,6 +205,7 @@ private struct UsageWindowRowView: View {
     let row: DropdownUsageWindowRow
     let provider: ProviderID
     let window: AccessibilityID.WindowKey
+    var greysProgress = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -204,10 +223,17 @@ private struct UsageWindowRowView: View {
             }
             .font(.caption)
 
-            ProgressView(value: row.barFraction)
-                .progressViewStyle(.linear)
-                .accessibilityIdentifier(AccessibilityID.menuBarWindowBar(provider, window))
-                .accessibilityValue(row.percentLabel)
+            Group {
+                if provider == .cursor {
+                    ProgressView(value: row.barFraction)
+                        .tint(greysProgress ? .gray : .accentColor)
+                } else {
+                    ProgressView(value: row.barFraction)
+                }
+            }
+            .progressViewStyle(.linear)
+            .accessibilityIdentifier(AccessibilityID.menuBarWindowBar(provider, window))
+            .accessibilityValue(row.percentLabel)
         }
     }
 }

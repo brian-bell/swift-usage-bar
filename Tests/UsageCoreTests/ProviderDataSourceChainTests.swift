@@ -19,7 +19,7 @@ func providerDataSourceChainListsEachProvidersSourcesInFallbackOrder() {
     #expect(ProviderID.openCodeGo.dataSourceChain == [.openCodeGoChromeCookie])
     #expect(ProviderID.openCodeCredits.dataSourceChain == [.openCodeCreditsChromeCookie])
     #expect(ProviderID.miniMax.dataSourceChain == [.minimaxTokenPlanAPI])
-    #expect(ProviderID.cursor.dataSourceChain == [.cursorUsageSummary])
+    #expect(ProviderID.cursor.dataSourceChain == [.cursorGrokBuild])
     #expect(ProviderID.kimi.dataSourceChain == [.kimiOpenPlatformBalance])
     #expect(ProviderID.xai.dataSourceChain == [.xaiPrepaidBalance])
 }

@@ -98,7 +98,7 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
             )
             self.monthly = usage.monthly.map {
                 DropdownUsageWindowRow(
-                    title: provider.monthlyDropdownTitle,
+                    title: "Monthly",
                     usageWindow: $0,
                     now: now,
                     calendar: calendar,
@@ -147,7 +147,7 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
             )
             self.monthly = usage.monthly.map {
                 DropdownUsageWindowRow(
-                    title: provider.monthlyDropdownTitle,
+                    title: "Monthly",
                     usageWindow: $0,
                     now: now,
                     calendar: calendar,
@@ -185,11 +185,11 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
             self.fiveHour = provider.showsFiveHourWindow
                 ? DropdownUsageWindowRow.placeholder(title: "5h")
                 : nil
-            self.weekly = provider.showsWeeklyWindow
-                ? DropdownUsageWindowRow.placeholder(title: provider.weeklyDropdownTitle)
+            self.weekly = provider.showsWeeklyWindow && provider != .cursor
+                ? DropdownUsageWindowRow.placeholder(title: "Weekly")
                 : nil
             self.monthly = provider.showsMonthlyPlaceholder
-                ? DropdownUsageWindowRow.placeholder(title: provider.monthlyDropdownTitle)
+                ? DropdownUsageWindowRow.placeholder(title: "Monthly")
                 : nil
             self.fable = nil
             self.grokBot = nil
@@ -202,11 +202,11 @@ public struct DropdownProviderRow: Equatable, Identifiable, Sendable {
             self.fiveHour = provider.showsFiveHourWindow
                 ? DropdownUsageWindowRow.placeholder(title: "5h")
                 : nil
-            self.weekly = provider.showsWeeklyWindow
-                ? DropdownUsageWindowRow.placeholder(title: provider.weeklyDropdownTitle)
+            self.weekly = provider.showsWeeklyWindow && provider != .cursor
+                ? DropdownUsageWindowRow.placeholder(title: "Weekly")
                 : nil
             self.monthly = provider.showsMonthlyPlaceholder
-                ? DropdownUsageWindowRow.placeholder(title: provider.monthlyDropdownTitle)
+                ? DropdownUsageWindowRow.placeholder(title: "Monthly")
                 : nil
             self.fable = nil
             self.grokBot = nil
@@ -400,21 +400,10 @@ private extension ProviderID {
         self == .cloudflare ? "AI Gateway credits" : "Credits"
     }
 
-    var weeklyDropdownTitle: String {
-        // 52pt title column: "Cursor" / "Other" match "Weekly" / "Fable".
-        self == .cursor ? "Cursor" : "Weekly"
-    }
-
-    var monthlyDropdownTitle: String {
-        self == .cursor ? "Other" : "Monthly"
-    }
-
     var showsMonthlyPlaceholder: Bool {
-        self == .openCodeGo || self == .cursor
+        self == .openCodeGo
     }
 
-    /// Cursor's first-party pool lives in `weekly` and is omitted (Fable rule)
-    /// when the payload doesn't carry `autoPercentUsed`.
     func weeklyRow(
         for usageWindow: UsageWindow,
         now: Date,
@@ -428,7 +417,7 @@ private extension ProviderID {
             return nil
         }
         return DropdownUsageWindowRow(
-            title: weeklyDropdownTitle,
+            title: "Weekly",
             usageWindow: usageWindow,
             now: now,
             calendar: calendar,
@@ -470,6 +459,8 @@ private extension StaleReason {
     func dropdownMessage(for provider: ProviderID) -> String {
         switch self {
         case .gemini(let reason):
+            return reason.message
+        case .cursorCLI(let reason):
             return reason.message
         case .parseFailure:
             return "parse failure"

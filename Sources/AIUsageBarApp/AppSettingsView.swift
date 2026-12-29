@@ -32,8 +32,7 @@ struct AppSettingsView: View {
                     expandedProviders: $expandedProviders,
                     statusRows: model
                         .providerStatusViewModel(stagedVisibility: draft.providerVisibility)
-                        .rows,
-                    cursorDashboardOnly: model.cursorDashboardOnly
+                        .rows
                 )
                 .settingsTabItem(.providers)
 
@@ -158,7 +157,6 @@ struct ProvidersSettingsPane: View {
     @Binding var draft: AppSettingsDraft
     @Binding var expandedProviders: Set<ProviderID>
     let statusRows: [ProviderStatusRow]
-    var cursorDashboardOnly = false
 
     var body: some View {
         ScrollView {
@@ -174,7 +172,6 @@ struct ProvidersSettingsPane: View {
 
                         ProviderSettingsRow(
                             status: status,
-                            dashboardOnly: cursorDashboardOnly && status.provider == .cursor,
                             isVisible: Binding(
                                 get: { draft.visibility(for: status.provider) },
                                 set: { draft.providerVisibility[status.provider] = $0 }
@@ -209,7 +206,6 @@ struct ProvidersSettingsPane: View {
 /// has no chain to tell.
 private struct ProviderSettingsRow: View {
     let status: ProviderStatusRow
-    let dashboardOnly: Bool
     @Binding var isVisible: Bool
     @Binding var isExpanded: Bool
     @Binding var workspace: String
@@ -225,7 +221,7 @@ private struct ProviderSettingsRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                if isVisible, !dashboardOnly {
+                if isVisible {
                     ProviderDisclosureChevron(
                         isExpanded: $isExpanded,
                         provider: status.provider,
@@ -241,7 +237,7 @@ private struct ProviderSettingsRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(status.providerName)
                         .font(.system(size: 13, weight: .semibold))
-                    ProviderStatusLineView(status: status, dashboardOnly: isVisible && dashboardOnly)
+                    ProviderStatusLineView(status: status)
                 }
 
                 Spacer(minLength: 12)
@@ -253,7 +249,7 @@ private struct ProviderSettingsRow: View {
                     .accessibilityIdentifier(AccessibilityID.settingsProviderToggle(status.provider))
             }
 
-            if isVisible, !dashboardOnly, isExpanded {
+            if isVisible, isExpanded {
                 ProviderChainView(
                     chain: status.chain,
                     workspace: $workspace,
@@ -298,22 +294,19 @@ private struct ProviderDisclosureChevron: View {
 
 private struct ProviderStatusLineView: View {
     let status: ProviderStatusRow
-    let dashboardOnly: Bool
 
     var body: some View {
-        let text = dashboardOnly ? "Dashboard only" : status.text
-        let indicator = dashboardOnly ? ProviderStatusIndicator.off : status.indicator
         HStack(spacing: 6) {
             Circle()
-                .fill(indicator.dotColor)
+                .fill(status.indicator.dotColor)
                 .frame(width: 7, height: 7)
-            Text(text)
+            Text(status.text)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(status.providerName) status: \(text)")
+        .accessibilityLabel("\(status.providerName) status: \(status.text)")
         .accessibilityIdentifier(AccessibilityID.settingsProviderStatus(status.provider))
     }
 }
