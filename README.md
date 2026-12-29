@@ -13,6 +13,7 @@ Access is strictly **read-only** of CLI/browser/IDE state: the app borrows crede
 - Polls every 2 minutes (configurable: 1/2/5/10 min), plus on Mac wake and on manual refresh
 - Notification when a window drops below a threshold (default 20%, configurable) — fired once per window per reset cycle
 - Per-provider show/hide toggles, launch-at-login, and staged OK/Cancel edits in Settings; OpenCode Go, OpenCode Credits, MiniMax, Cursor, Kimi, and xAI are off by default
+- Optional Cursor dashboard shortcut: turn on Cursor in Settings → Providers to add **Open usage dashboard** to the dropdown. Cursor usage is no longer polled or shown as a percentage in the menu bar.
 - Menu-bar-only app (`LSUIElement`): no Dock icon
 
 ## How it gets the data

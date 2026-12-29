@@ -57,11 +57,14 @@ func cursorReaderIsCredentialUnavailableWhenAccessTokenKeyIsMissing() throws {
 }
 
 @Test
-func cursorReaderIsParseFailureWhenTokenIsNotAJWT() throws {
-    let databaseURL = try writeCursorStateDatabase(token: "not-a-jwt")
+func cursorReaderReportsTheReproducedEncryptedSignInAsUnavailable() throws {
+    // Reproduce the reported sign-in failure without using a real token or Keychain.
+    let token = String(decoding: try cursorFixtureData("cursor-encrypted-access-token.txt"), as: UTF8.self)
+    let databaseURL = try writeCursorStateDatabase(token: token)
+    defer { try? FileManager.default.removeItem(at: databaseURL.deletingLastPathComponent()) }
     let reader = CursorIDECredentialReader(databaseURL: databaseURL)
 
-    #expect(try reader.read(mode: .background, now: cursorNow) == .stale(reason: .parseFailure))
+    #expect(try reader.read(mode: .background, now: cursorNow) == .stale(reason: .credentialUnavailable))
 }
 
 private func writeCursorStateDatabase(token: String?) throws -> URL {

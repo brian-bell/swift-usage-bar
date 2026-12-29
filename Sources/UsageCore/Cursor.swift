@@ -37,18 +37,6 @@ public struct CursorIDECredentialReader: CursorCredentialReading {
         self.databaseURL = databaseURL
     }
 
-    public init(homeDirectory: URL = FileManager.default.homeDirectoryForCurrentUser) {
-        self.init(
-            databaseURL: homeDirectory
-                .appendingPathComponent("Library", isDirectory: true)
-                .appendingPathComponent("Application Support", isDirectory: true)
-                .appendingPathComponent("Cursor", isDirectory: true)
-                .appendingPathComponent("User", isDirectory: true)
-                .appendingPathComponent("globalStorage", isDirectory: true)
-                .appendingPathComponent("state.vscdb")
-        )
-    }
-
     public func read(mode _: CredentialAccessMode, now: Date) throws -> CursorCredentialReadResult {
         guard FileManager.default.fileExists(atPath: databaseURL.path) else {
             return .stale(reason: .credentialUnavailable)
@@ -90,7 +78,7 @@ public struct CursorIDECredentialReader: CursorCredentialReading {
             }
             return .fresh(credential)
         } catch {
-            return .stale(reason: .parseFailure)
+            return .stale(reason: .credentialUnavailable)
         }
     }
 }
@@ -175,6 +163,10 @@ public enum CursorUsageTransportError: Error, Equatable, Sendable {
     case notAuthenticated
 }
 
+enum CursorUsageSummaryError: Error {
+    case unsupportedUsageFormat
+}
+
 public struct CursorUsageSummaryParser: Sendable {
     public init() {}
 
@@ -187,6 +179,9 @@ public struct CursorUsageSummaryParser: Sendable {
         }
 
         guard let plan = response.individualUsage?.plan, let apiPercentUsed = plan.apiPercentUsed else {
+            if response.individualUsage != nil || response.billingCycleEnd != nil {
+                throw CursorUsageSummaryError.unsupportedUsageFormat
+            }
             throw UsageParsingError.parseFailure
         }
 
@@ -427,6 +422,8 @@ public struct CursorUsageProvider: UsageProvider {
             state = .fresh(withGrokBot, asOf: response.receivedAt)
         } catch CursorUsageTransportError.notAuthenticated {
             state = .stale(last: previous, reason: .tokenExpired)
+        } catch CursorUsageSummaryError.unsupportedUsageFormat {
+            state = .stale(last: previous, reason: .unsupportedUsageFormat)
         } catch UsageParsingError.parseFailure {
             state = .stale(last: previous, reason: .parseFailure)
         } catch {

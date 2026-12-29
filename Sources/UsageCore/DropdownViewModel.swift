@@ -453,6 +453,8 @@ private extension StaleReason {
         switch self {
         case .parseFailure:
             return "parse failure"
+        case .unsupportedUsageFormat:
+            return "unsupported Cursor usage format"
         case .networkError:
             return "network error"
         case .tokenExpired:

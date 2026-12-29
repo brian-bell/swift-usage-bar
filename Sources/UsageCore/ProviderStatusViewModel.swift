@@ -347,6 +347,8 @@ public extension ProviderDataSource {
         switch reason {
         case .parseFailure:
             return "Unexpected response"
+        case .unsupportedUsageFormat:
+            return "Unsupported usage format"
         case .networkError:
             switch self {
             case .claudeStatuslineCache:
@@ -537,6 +539,8 @@ private extension ProviderID {
         case (_, .networkError):
             return prefix + "Check your network connection, then choose Refresh Now from "
                 + "the menu bar."
+        case (_, .unsupportedUsageFormat):
+            return prefix + "Use the Cursor usage dashboard for this plan."
         case (_, .parseFailure):
             return prefix + "The service returned an unexpected response; this usually "
                 + "clears on its own."
@@ -576,6 +580,8 @@ private extension StaleReason {
         switch self {
         case .parseFailure:
             return "Unexpected response format"
+        case .unsupportedUsageFormat:
+            return "Unsupported usage format"
         case .networkError:
             return "Network error"
         case .tokenExpired:
