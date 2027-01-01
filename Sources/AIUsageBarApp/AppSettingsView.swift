@@ -146,6 +146,15 @@ private struct GeneralSettingsPane: View {
                         .accessibilityIdentifier(AccessibilityID.settingsLaunchAtLoginError)
                 }
             }
+
+            SettingsGroup {
+                SettingsRow("Show Gemini API billing link") {
+                    Toggle("Show Gemini API billing link", isOn: $draft.showsGeminiBillingLink)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                }
+            }
         }
         .accessibilityIdentifier(AccessibilityID.settingsTabGeneral)
     }

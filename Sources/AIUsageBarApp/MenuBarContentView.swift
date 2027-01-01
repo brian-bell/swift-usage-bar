@@ -6,6 +6,7 @@ struct MenuBarContentView: View {
     @Bindable var model: UsageBarShellModel
     @Environment(\.openSettings) private var openSettings
     static let cursorUsageDashboard = URL(string: "https://grok.com/dashboard/usage")!
+    private static let geminiBillingDashboard = URL(string: "https://aistudio.google.com/billing")!
 
     var body: some View {
         let rows = model.dropdownViewModel.rows
@@ -23,6 +24,12 @@ struct MenuBarContentView: View {
                     Spacer()
                     CursorDashboardLink()
                 }
+            }
+
+            if model.showsGeminiBillingLink {
+                Link("Open Gemini API billing", destination: Self.geminiBillingDashboard)
+                    .font(.caption)
+                    .foregroundStyle(Color.accentColor)
             }
 
             Divider()

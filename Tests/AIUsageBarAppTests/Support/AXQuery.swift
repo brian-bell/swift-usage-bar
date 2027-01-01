@@ -12,6 +12,7 @@ struct AXNodeSnapshot: Sendable {
     let value: String?
     let role: String?
     let subrole: String?
+    let url: URL?
 
     init(element: AXUIElement) {
         self.identifier = Self.axString(element, kAXIdentifierAttribute as String)
@@ -24,16 +25,21 @@ struct AXNodeSnapshot: Sendable {
         } else {
             self.label = nil
         }
-        self.value = Self.axString(element, kAXValueAttribute as String)
+        let value = Self.attribute(element, kAXValueAttribute as String)
+        self.value = (value as? String) ?? (value as? NSNumber)?.stringValue
         self.role = Self.axString(element, kAXRoleAttribute as String)
         self.subrole = Self.axString(element, kAXSubroleAttribute as String)
+        self.url = Self.attribute(element, kAXURLAttribute as String) as? URL
     }
 
     private static func axString(_ element: AXUIElement, _ attribute: String) -> String? {
+        Self.attribute(element, attribute) as? String
+    }
+
+    private static func attribute(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
         var value: CFTypeRef?
         let error = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
-        guard error == .success else { return nil }
-        return value as? String
+        return error == .success ? value : nil
     }
 }
 

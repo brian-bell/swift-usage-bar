@@ -144,6 +144,11 @@ public final class SettingsStore: @unchecked Sendable {
         set { defaults.set(CloudflareAccountID.normalizedID(from: newValue), forKey: Keys.cloudflareAccountID) }
     }
 
+    public var showsGeminiBillingLink: Bool {
+        get { defaults.bool(forKey: Keys.showsGeminiBillingLink) }
+        set { defaults.set(newValue, forKey: Keys.showsGeminiBillingLink) }
+    }
+
     public func isProviderVisible(_ provider: ProviderID) -> Bool {
         let key = Keys.providerVisibility(provider)
         guard defaults.object(forKey: key) != nil else {
@@ -168,6 +173,7 @@ private enum Keys {
     static let openCodeGoWorkspaceID = "settings.openCodeGo.workspaceID"
     static let xaiTeamID = "settings.xai.teamID"
     static let cloudflareAccountID = "settings.cloudflare.accountID"
+    static let showsGeminiBillingLink = "settings.showsGeminiBillingLink"
 
     static func providerVisibility(_ provider: ProviderID) -> String {
         "settings.provider.\(provider.keyComponent).visible"
