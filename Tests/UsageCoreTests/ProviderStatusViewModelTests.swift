@@ -368,9 +368,32 @@ func providerStatusCoversEveryProviderInStableOrder() {
     #expect(model.rows.map(\.provider) == ProviderID.allCases)
     // SWUB-4 appends Cloudflare without changing the existing Settings labels or order.
     #expect(model.rows.map(\.providerName) == [
-        "Claude", "Codex", "OpenCode Go", "OpenCode Credits", "MiniMax", "Cursor", "Kimi", "xAI", "Cloudflare", "Gemini",
+        "Claude", "Codex", "OpenCode Go", "OpenCode Credits", "MiniMax", "Grok", "Kimi", "xAI", "Cloudflare", "Gemini",
     ])
     #expect(model.rows.map(\.id) == ProviderID.allCases)
+}
+
+@Test
+func providerStatusExplainsGrokWithoutCallingTheXAIBalanceGrok() throws {
+    let model = ProviderStatusViewModel(
+        states: [
+            .cursor: .stale(last: nil, reason: .cursorCLI(.cliMissing)),
+            .xai: .stale(last: nil, reason: .credentialUnavailable),
+        ],
+        now: statusNow
+    )
+
+    let grok = try #require(model.rows.first { $0.provider == .cursor })
+    let xai = try #require(model.rows.first { $0.provider == .xai })
+    #expect(grok.chain.caption == """
+        Runs the signed Grok Build CLI for Grok plan usage. AIUsageBar never reads \
+        your Grok sign-in or opens the dashboard automatically.
+        """)
+    #expect(xai.chain.caption == """
+        Reads the prepaid credit balance from xAI's Management API. Requires a \
+        management key (not an inference API key) and team ID. The Grok plan \
+        allowance and SuperGrok are different products.
+        """)
 }
 
 @Test
@@ -481,9 +504,9 @@ func providerStatusClampsFutureRefreshTimestampsToJustNow() throws {
     (.miniMax, .workspaceSelectionRequired, "Workspace selection required"),
     (.cursor, .parseFailure, "Unexpected response format"),
     (.cursor, .networkError, "Network error"),
-    (.cursor, .tokenExpired, "Cursor session expired"),
-    (.cursor, .credentialUnavailable, "No Cursor sign-in found"),
-    (.cursor, .sessionExpired, "Cursor session expired"),
+    (.cursor, .tokenExpired, "Grok session expired"),
+    (.cursor, .credentialUnavailable, "No Grok sign-in found"),
+    (.cursor, .sessionExpired, "Grok session expired"),
     (.cursor, .workspaceSelectionRequired, "Workspace selection required"),
 ])
 func providerStatusMapsEveryStaleReasonToProviderSpecificPhrasing(

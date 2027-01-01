@@ -321,7 +321,7 @@ func menuBarTitleFormatterKeepsGrokBotSlotOnStaleCursor() {
         .cursor: .stale(last: usage, reason: .networkError),
     ])
 
-    #expect(plainText(title) == "Cu ~95/90/88")
+    #expect(plainText(title) == "Gr ~95/90/88")
 }
 
 @Test

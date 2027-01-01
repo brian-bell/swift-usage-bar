@@ -154,7 +154,7 @@ enum MenuBarLabelImage {
         case .miniMax:
             return "Mx"
         case .cursor:
-            return "Cu"
+            return "Gr"
         case .kimi:
             return "Km"
         case .xai:

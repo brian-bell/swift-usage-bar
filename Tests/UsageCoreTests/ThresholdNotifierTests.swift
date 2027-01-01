@@ -50,8 +50,8 @@ func usageThresholdNotificationNamesTheCursorPlanPeriod() {
         resetsAt: Date(timeIntervalSince1970: 1_783_008_000)
     )
 
-    #expect(weekly.title == "Cursor weekly usage below 20%")
-    #expect(monthly.title == "Cursor monthly usage below 20%")
+    #expect(weekly.title == "Grok weekly usage below 20%")
+    #expect(monthly.title == "Grok monthly usage below 20%")
 }
 
 @Test

@@ -10,6 +10,14 @@ func accessibilityValueIsAIUsageWhenSegmentsAreEmpty() {
 }
 
 @Test
+func accessibilityValueUsesGrokAbbreviation() {
+    let segments = [
+        MenuBarTitleSegment(provider: .cursor, value: "57", isStale: false),
+    ]
+    #expect(MenuBarLabelImage.accessibilityValue(for: segments) == "Gr 57")
+}
+
+@Test
 func accessibilityValueJoinsSingleProviderRowLabel() {
     let segments = [
         MenuBarTitleSegment(provider: .claude, value: "62/81", isStale: false),

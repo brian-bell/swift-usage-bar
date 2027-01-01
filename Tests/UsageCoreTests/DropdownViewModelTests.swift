@@ -94,7 +94,7 @@ func dropdownRowsTitleCursorWindowsByPeriod() throws {
     )
 
     let row = try #require(model.rows.first { $0.provider == .cursor })
-    #expect(row.providerName == "Cursor")
+    #expect(row.providerName == "Grok")
     #expect(row.fiveHour == nil)
     #expect(row.weekly?.title == "Weekly")
     #expect(row.weekly?.percentLabel == "95% remaining")
@@ -370,7 +370,7 @@ func dropdownRowsOmitFiveHourPlaceholderForStaleCodexWithoutData() throws {
     (.miniMax, .sessionExpired, "Stale: MiniMax key rejected; re-authenticate in OpenCode"),
     (.miniMax, .workspaceSelectionRequired, "Stale: workspace selection required"),
     (.cursor, .tokenExpired, "Stale: token expired"),
-    (.cursor, .sessionExpired, "Stale: Cursor session expired; sign in again in the Cursor app"),
+    (.cursor, .sessionExpired, "Stale: Grok session expired; sign in to Grok again"),
     (.cursor, .workspaceSelectionRequired, "Stale: workspace selection required"),
     (.kimi, .tokenExpired, "Stale: Kimi key rejected; re-authenticate in OpenCode"),
     (.kimi, .sessionExpired, "Stale: Kimi key rejected; re-authenticate in OpenCode"),

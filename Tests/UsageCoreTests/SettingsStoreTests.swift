@@ -102,6 +102,15 @@ func settingsStoreRoundTripsCursorVisibility() {
 }
 
 @Test
+func grokDisplayNameKeepsTheSavedCursorVisibilityKey() {
+    withIsolatedDefaults { defaults in
+        SettingsStore(defaults: defaults).setProvider(.cursor, visible: true)
+        #expect(defaults.object(forKey: "settings.provider.cursor.visible") as? Bool == true)
+        #expect(defaults.object(forKey: "settings.provider.grok.visible") == nil)
+    }
+}
+
+@Test
 func openCodeGoWorkspaceNormalizerAcceptsIDsAndWorkspaceURLs() {
     let id = "wrk_01KEXAMPLE123"
 

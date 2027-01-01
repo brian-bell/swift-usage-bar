@@ -240,7 +240,7 @@ private extension ProviderID {
         case .miniMax:
             return "MiniMax"
         case .cursor:
-            return "Cursor"
+            return "Grok"
         case .kimi:
             return "Kimi"
         case .xai:
@@ -2892,7 +2892,7 @@ private extension ProviderID {
         case .miniMax:
             return "Mx"
         case .cursor:
-            return "Cu"
+            return "Gr"
         case .kimi:
             return "Km"
         case .xai:

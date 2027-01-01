@@ -454,7 +454,7 @@ func cursorProviderReportsThePublishedEnterpriseShapeAsUnsupported() async throw
 
     let state = await provider.fetch(previous: nil, mode: .background)
     let dropdown = DropdownViewModel(states: [.cursor: state])
-    #expect(dropdown.rows.first { $0.provider == .cursor }?.staleMessage == "Stale: unsupported Cursor usage format")
+    #expect(dropdown.rows.first { $0.provider == .cursor }?.staleMessage == "Stale: unsupported Grok usage format")
     #expect(await transport.credentials.count == 1)
     #expect(await transport.sandCredentials.isEmpty)
 }

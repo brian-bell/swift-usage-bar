@@ -452,8 +452,8 @@ private extension ProviderID {
                 """
         case .cursor:
             return """
-                Runs the signed Grok Build CLI for Cursor plan usage. AIUsageBar never reads \
-                your Cursor sign-in or opens the dashboard automatically.
+                Runs the signed Grok Build CLI for Grok plan usage. AIUsageBar never reads \
+                your Grok sign-in or opens the dashboard automatically.
                 """
         case .kimi:
             return """
@@ -465,8 +465,8 @@ private extension ProviderID {
         case .xai:
             return """
                 Reads the prepaid credit balance from xAI's Management API. Requires a \
-                management key (not an inference API key) and team ID. Cursor Grok Bot \
-                and SuperGrok are different products.
+                management key (not an inference API key) and team ID. The Grok plan \
+                allowance and SuperGrok are different products.
                 """
         case .cloudflare:
             return "Use an account-wide token with AI Gateway Metadata Read. "
@@ -534,10 +534,10 @@ private extension ProviderID {
             return prefix + "Re-authenticate the MiniMax provider in OpenCode, then choose "
                 + "Refresh Now from the menu bar."
         case (.cursor, .tokenExpired), (.cursor, .sessionExpired):
-            return prefix + "Sign in to the Cursor app, then choose Refresh Now from the "
+            return prefix + "Sign in to Grok, then choose Refresh Now from the "
                 + "menu bar."
         case (.cursor, .credentialUnavailable):
-            return prefix + "Sign in to the Cursor app on this Mac, then choose Refresh Now "
+            return prefix + "Sign in to Grok on this Mac, then choose Refresh Now "
                 + "from the menu bar."
         case (.kimi, .credentialUnavailable):
             return prefix + "No Kimi key found. Sign in to the Moonshot AI provider in "
@@ -561,7 +561,7 @@ private extension ProviderID {
             return prefix + "Check your network connection, then choose Refresh Now from "
                 + "the menu bar."
         case (_, .unsupportedUsageFormat):
-            return prefix + "Use the Cursor usage dashboard for this plan."
+            return prefix + "Use the Grok usage dashboard for this plan."
         case (_, .parseFailure):
             return prefix + "The service returned an unexpected response; this usually "
                 + "clears on its own."
@@ -586,7 +586,7 @@ private extension ProviderID {
         case .miniMax:
             return "MiniMax"
         case .cursor:
-            return "Cursor"
+            return "Grok"
         case .kimi:
             return "Kimi"
         case .xai:
@@ -626,7 +626,7 @@ private extension StaleReason {
             case .miniMax:
                 return "MiniMax key rejected"
             case .cursor:
-                return "Cursor session expired"
+                return "Grok session expired"
             case .kimi:
                 return "Kimi key rejected"
             case .xai:
@@ -649,7 +649,7 @@ private extension StaleReason {
             case .miniMax:
                 return "No MiniMax key found"
             case .cursor:
-                return "No Cursor sign-in found"
+                return "No Grok sign-in found"
             case .kimi:
                 return "No Kimi key found"
             case .xai:
@@ -670,7 +670,7 @@ private extension StaleReason {
             case .miniMax:
                 return "MiniMax key rejected"
             case .cursor:
-                return "Cursor session expired"
+                return "Grok session expired"
             case .kimi:
                 return "Kimi key rejected"
             case .xai:
