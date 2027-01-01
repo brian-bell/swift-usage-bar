@@ -14,7 +14,7 @@ Access is strictly **read-only** of CLI/browser/IDE state: the app borrows crede
 - Dropdown with per-window progress bars and reset countdowns ("resets in 2h 14m", or weekday + time when more than a day out)
 - Polls every 2 minutes (configurable: 1/2/5/10 min), plus on Mac wake and on manual refresh
 - Notification when a window drops below a threshold (default 20%, configurable) — fired once per window per reset cycle
-- Per-provider show/hide toggles, launch-at-login, and staged OK/Cancel edits in Settings; OpenCode Go, OpenCode Credits, MiniMax, Grok, Kimi, xAI, Cloudflare, and Gemini are off by default
+- Settings keeps **OK** and **Cancel** visible beneath the scrollable tab content. Per-provider show/hide toggles, launch-at-login, and other changes are staged until **OK**; OpenCode Go, OpenCode Credits, MiniMax, Grok, Kimi, xAI, Cloudflare, and Gemini are off by default
 - Optional Grok (`Gr`): turn it on in Settings → Providers to see the percent left and reset time for your weekly or monthly plan allowance. **Open usage dashboard** stays available even if the reading fails. Background reads are at least five minutes apart; **Refresh now** bypasses that wait. Pay-as-you-go spend is not shown.
 - Menu-bar-only app (`LSUIElement`): no Dock icon
 
