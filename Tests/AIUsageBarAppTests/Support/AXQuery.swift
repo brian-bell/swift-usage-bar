@@ -12,6 +12,9 @@ struct AXNodeSnapshot: Sendable {
     let value: String?
     let role: String?
     let subrole: String?
+    let url: URL?
+    let frame: CGRect?
+    let enabled: Bool?
 
     init(element: AXUIElement) {
         self.identifier = Self.axString(element, kAXIdentifierAttribute as String)
@@ -24,16 +27,35 @@ struct AXNodeSnapshot: Sendable {
         } else {
             self.label = nil
         }
-        self.value = Self.axString(element, kAXValueAttribute as String)
+        let value = Self.attribute(element, kAXValueAttribute as String)
+        self.value = (value as? String) ?? (value as? NSNumber)?.stringValue
         self.role = Self.axString(element, kAXRoleAttribute as String)
         self.subrole = Self.axString(element, kAXSubroleAttribute as String)
+        self.url = Self.attribute(element, kAXURLAttribute as String) as? URL
+        self.enabled = Self.attribute(element, kAXEnabledAttribute as String) as? Bool
+        self.frame = Self.frame(of: element)
+    }
+
+    private static func frame(of element: AXUIElement) -> CGRect? {
+        guard let positionValue = attribute(element, kAXPositionAttribute as String),
+              let sizeValue = attribute(element, kAXSizeAttribute as String),
+              CFGetTypeID(positionValue) == AXValueGetTypeID(),
+              CFGetTypeID(sizeValue) == AXValueGetTypeID() else { return nil }
+        var position = CGPoint.zero
+        var size = CGSize.zero
+        guard AXValueGetValue(positionValue as! AXValue, .cgPoint, &position),
+              AXValueGetValue(sizeValue as! AXValue, .cgSize, &size) else { return nil }
+        return CGRect(origin: position, size: size)
     }
 
     private static func axString(_ element: AXUIElement, _ attribute: String) -> String? {
+        Self.attribute(element, attribute) as? String
+    }
+
+    private static func attribute(_ element: AXUIElement, _ attribute: String) -> CFTypeRef? {
         var value: CFTypeRef?
         let error = AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
-        guard error == .success else { return nil }
-        return value as? String
+        return error == .success ? value : nil
     }
 }
 
@@ -55,6 +77,24 @@ struct AXQuery {
     init(windowTitle: String) {
         self.processIdentifier = ProcessInfo.processInfo.processIdentifier
         self.windowTitle = windowTitle
+    }
+
+    func windowFrame() -> CGRect? {
+        allSnapshots().first?.frame
+    }
+
+    func snapshot(role: String) -> AXNodeSnapshot? {
+        allSnapshots().first { $0.role == role }
+    }
+
+    func hitIdentifier(at point: CGPoint) -> String? {
+        onMain {
+            let app = AXUIElementCreateApplication(processIdentifier)
+            var hit: AXUIElement?
+            guard AXUIElementCopyElementAtPosition(app, Float(point.x), Float(point.y), &hit) == .success,
+                  let hit else { return nil }
+            return AXNodeSnapshot(element: hit).identifier
+        }
     }
 
     func exists(_ id: String) -> Bool {

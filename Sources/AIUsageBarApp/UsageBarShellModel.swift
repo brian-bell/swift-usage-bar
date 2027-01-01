@@ -37,6 +37,9 @@ final class UsageBarShellModel {
     private(set) var xaiTeamID: String?
     private let xaiManagementKeyStore: any XAIManagementKeyStoring
     private let cloudflareTokenStore: (any CloudflareTokenStoring)?
+    var showsGeminiBillingLink: Bool {
+        didSet { settingsStore.showsGeminiBillingLink = showsGeminiBillingLink }
+    }
     private var providerVisibility: [ProviderID: Bool]
     private var settingsOpener: (@MainActor () -> Void)?
     var launchAtLoginError: String?
@@ -62,6 +65,7 @@ final class UsageBarShellModel {
         self.launchAtLoginEnabled = launchAtLoginManager.status.isRegistered
         self.openCodeGoWorkspaceID = settingsStore.openCodeGoWorkspaceID
         self.xaiTeamID = settingsStore.xaiTeamID
+        self.showsGeminiBillingLink = settingsStore.showsGeminiBillingLink
         self.providerVisibility = Dictionary(uniqueKeysWithValues: ProviderID.allCases.map { provider in
             (provider, settingsStore.isProviderVisible(provider))
         })

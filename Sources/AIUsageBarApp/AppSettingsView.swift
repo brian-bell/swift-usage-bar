@@ -6,6 +6,7 @@ import UsageCore
 /// edits are staged in one draft shared by the tabs and only committed on OK; Cancel discards.
 struct AppSettingsView: View {
     @Bindable var model: UsageBarShellModel
+    var openingTab = SettingsTab.initial
     @Environment(\.dismiss) private var dismiss
     @ViewState private var draft = AppSettingsDraft.placeholder
     @ViewState private var selectedTab = SettingsTab.initial
@@ -15,9 +16,6 @@ struct AppSettingsView: View {
     // `expandedProviders(remembering:)`, which is where that decision is tested.
     @ViewState private var expandedProviders: Set<ProviderID> = []
 
-    // Tab panes use plain stacks rather than a grouped Form (Form would scroll every
-    // tab). The window hugs content up to maxHeight; Providers is its own ScrollView
-    // so later cards — xAI team ID and management key — stay reachable.
     var body: some View {
         VStack(spacing: 0) {
             TabView(selection: $selectedTab) {
@@ -84,19 +82,19 @@ struct AppSettingsView: View {
                 .keyboardShortcut(.defaultAction)
             }
             .padding(12)
+            .fixedSize(horizontal: false, vertical: true)
         }
         // Wider than the mockup's 460: at that width Codex's real status line
         // ("Live · ChatGPT API (local Codex credential) · updated 2 min ago") wraps once
         // the leading chevron, icon, and trailing switch take their share.
-        // maxHeight keeps the window on a 13" content area; without it, eight
-        // provider cards plus an expanded xAI chain grow off the display.
         .frame(width: 500)
-        .frame(maxHeight: 640)
-        .fixedSize(horizontal: false, vertical: true)
+        // Use the available window height instead of letting a tab's ideal height
+        // push the footer past the bottom when the window is constrained.
+        .frame(idealHeight: 380, maxHeight: 640)
         .onAppear {
             draft = .capture(from: model)
             cloudflareSettingsError = nil
-            selectedTab = SettingsTab.initial
+            selectedTab = openingTab
             expandedProviders = model.providerStatusViewModel
                 .expandedProviders(remembering: expandedProviders)
         }
@@ -146,6 +144,15 @@ private struct GeneralSettingsPane: View {
                         .accessibilityIdentifier(AccessibilityID.settingsLaunchAtLoginError)
                 }
             }
+
+            SettingsGroup {
+                SettingsRow("Show Gemini API billing link") {
+                    Toggle("Show Gemini API billing link", isOn: $draft.showsGeminiBillingLink)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                        .controlSize(.small)
+                }
+            }
         }
         .accessibilityIdentifier(AccessibilityID.settingsTabGeneral)
     }
@@ -159,41 +166,39 @@ struct ProvidersSettingsPane: View {
     let statusRows: [ProviderStatusRow]
 
     var body: some View {
-        ScrollView {
-            SettingsPaneLayout {
-                // One card per provider inside a single group, separated by hairlines,
-                // as in the round-2 mockup.
-                SettingsGroup(spacing: 0) {
-                    ForEach(Array(statusRows.enumerated()), id: \.element.id) { index, status in
-                        if index > 0 {
-                            Divider()
-                                .padding(.vertical, 2)
-                        }
-
-                        ProviderSettingsRow(
-                            status: status,
-                            isVisible: Binding(
-                                get: { draft.visibility(for: status.provider) },
-                                set: { draft.providerVisibility[status.provider] = $0 }
-                            ),
-                            isExpanded: Binding(
-                                get: { expandedProviders.contains(status.provider) },
-                                set: { isExpanded in
-                                    if isExpanded {
-                                        expandedProviders.insert(status.provider)
-                                    } else {
-                                        expandedProviders.remove(status.provider)
-                                    }
-                                }
-                            ),
-                            workspace: $draft.openCodeGoWorkspace,
-                            xaiTeamID: $draft.xaiTeamID,
-                            xaiManagementKey: $draft.xaiManagementKey,
-                            cloudflareAccountID: $draft.cloudflareAccountID,
-                            cloudflareToken: $draft.cloudflareToken
-                        )
-                        .padding(.vertical, 6)
+        SettingsPaneLayout {
+            // One card per provider inside a single group, separated by hairlines,
+            // as in the round-2 mockup.
+            SettingsGroup(spacing: 0) {
+                ForEach(Array(statusRows.enumerated()), id: \.element.id) { index, status in
+                    if index > 0 {
+                        Divider()
+                            .padding(.vertical, 2)
                     }
+
+                    ProviderSettingsRow(
+                        status: status,
+                        isVisible: Binding(
+                            get: { draft.visibility(for: status.provider) },
+                            set: { draft.providerVisibility[status.provider] = $0 }
+                        ),
+                        isExpanded: Binding(
+                            get: { expandedProviders.contains(status.provider) },
+                            set: { isExpanded in
+                                if isExpanded {
+                                    expandedProviders.insert(status.provider)
+                                } else {
+                                    expandedProviders.remove(status.provider)
+                                }
+                            }
+                        ),
+                        workspace: $draft.openCodeGoWorkspace,
+                        xaiTeamID: $draft.xaiTeamID,
+                        xaiManagementKey: $draft.xaiManagementKey,
+                        cloudflareAccountID: $draft.cloudflareAccountID,
+                        cloudflareToken: $draft.cloudflareToken
+                    )
+                    .padding(.vertical, 6)
                 }
             }
         }
@@ -588,11 +593,13 @@ private struct SettingsPaneLayout<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            content
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
     }
 }
 

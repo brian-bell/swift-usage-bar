@@ -14,6 +14,7 @@ struct AppSettingsDraft: Equatable {
     var launchAtLoginEnabled: Bool
     var cloudflareAccountID = ""
     var cloudflareToken = ""
+    var showsGeminiBillingLink = false
 
     /// Neutral defaults used only until the live values are captured in `onAppear`.
     static let placeholder = AppSettingsDraft(
@@ -112,7 +113,8 @@ extension AppSettingsDraft {
             xaiTeamID: model.xaiTeamID ?? "",
             xaiManagementKey: "",
             launchAtLoginEnabled: model.launchAtLoginEnabled,
-            cloudflareAccountID: model.settingsStore.cloudflareAccountID ?? ""
+            cloudflareAccountID: model.settingsStore.cloudflareAccountID ?? "",
+            showsGeminiBillingLink: model.showsGeminiBillingLink
         )
     }
 
@@ -140,6 +142,10 @@ extension AppSettingsDraft {
             if model.isProviderVisible(provider) != visible {
                 model.setProvider(provider, visible: visible)
             }
+        }
+
+        if model.showsGeminiBillingLink != showsGeminiBillingLink {
+            model.showsGeminiBillingLink = showsGeminiBillingLink
         }
 
         if model.warningThresholds != warningThresholds {

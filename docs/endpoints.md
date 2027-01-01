@@ -58,6 +58,10 @@ Phase 0 source checks and live-call results for the read-only usage providers.
 - Evidence: one non-interactive `agy` 1.6.4 run returned `Gemini Models` with a weekly reading and no five-hour or model-specific reading. The fixture `Tests/Fixtures/agy-gemini-usage.json` replaces the observed fraction and reset timestamp and omits metadata unrelated to Gemini quota. The report showed zero model tokens and the probe detected no prompt indicators or new browser or authentication process. During the command, a bounded metadata comparison found 19 paths added and three changed outside the private working folder, which stayed empty. The comparison did not inspect file contents or establish what caused each change; the signed CLI can maintain its own state.
 - Cadence and recovery: Gemini is off by default. An automatic check waits at least five minutes after the prior check; Refresh now requests one without that wait. Missing, out-of-date, untrusted, or signed-out installations go stale with a reason and do not start a login. If Google stops returning numeric Gemini quota, preserve the last known reading as stale rather than replacing it with zero.
 
+### Gemini API billing shortcut
+
+The separate, off-by-default **Show Gemini API billing link** setting adds a dropdown link to `https://aistudio.google.com/billing`. Only clicking it opens the page in the default browser. The shortcut is not a provider: it works without Antigravity and adds no balance read, sign-in handling, or background request.
+
 ## OpenCode Go
 
 - Auth source: Chrome's `auth` or `__Host-auth` cookie for the exact `opencode.ai` host. The development profile currently uses `auth`; only this allowlisted cookie is decrypted and attached. The app never imports other cookies and never persists, logs, refreshes, or modifies the value.
