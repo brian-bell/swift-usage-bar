@@ -13,8 +13,8 @@ Access is strictly **read-only** of CLI/browser/IDE state: the app borrows crede
 - Dropdown with per-window progress bars and reset countdowns ("resets in 2h 14m", or weekday + time when more than a day out)
 - Polls every 2 minutes (configurable: 1/2/5/10 min), plus on Mac wake and on manual refresh
 - Notification when a window drops below a threshold (default 20%, configurable) — fired once per window per reset cycle
-- Per-provider show/hide toggles, launch-at-login, and staged OK/Cancel edits in Settings; OpenCode Go, OpenCode Credits, MiniMax, Cursor, Kimi, xAI, Cloudflare, and Gemini are off by default
-- Optional Cursor (`Cu`): turn it on in Settings → Providers to see the percent left and reset time for your weekly or monthly plan allowance. **Open usage dashboard** stays available even if the reading fails. Background reads are at least five minutes apart; **Refresh now** bypasses that wait. Pay-as-you-go spend is not shown.
+- Per-provider show/hide toggles, launch-at-login, and staged OK/Cancel edits in Settings; OpenCode Go, OpenCode Credits, MiniMax, Grok, Kimi, xAI, Cloudflare, and Gemini are off by default
+- Optional Grok (`Gr`): turn it on in Settings → Providers to see the percent left and reset time for your weekly or monthly plan allowance. **Open usage dashboard** stays available even if the reading fails. Background reads are at least five minutes apart; **Refresh now** bypasses that wait. Pay-as-you-go spend is not shown.
 - Menu-bar-only app (`LSUIElement`): no Dock icon
 
 ## How it gets the data
@@ -25,9 +25,9 @@ Access is strictly **read-only** of CLI/browser/IDE state: the app borrows crede
 | Codex | Codex CLI's Keychain credential (read-only) → `GET https://chatgpt.com/backend-api/wham/usage` |
 | OpenCode Go | Reads only Chrome's `auth` or `__Host-auth` cookie for `opencode.ai`, discovers the qualifying workspace (or uses the optional Settings override), then reads `https://opencode.ai/workspace/<workspace-id>/go` |
 | Kimi | Reads the OpenCode `auth.json` `moonshotai` key (read-only) → `GET https://api.moonshot.ai/v1/users/me/balance` (remaining USD balance; hidden by default) |
-| xAI | Settings team ID + management key (Keychain) → `GET https://management-api.x.ai/v1/billing/teams/{team_id}/prepaid/balance` (prepaid USD remaining; hidden by default). Not Cursor Grok Bot and not SuperGrok. |
+| xAI | Settings team ID + management key (Keychain) → `GET https://management-api.x.ai/v1/billing/teams/{team_id}/prepaid/balance` (prepaid USD remaining; hidden by default). Not the Grok plan allowance and not SuperGrok. |
 | Cloudflare | Settings account ID + API token (Keychain) → `GET https://api.cloudflare.com/client/v4/accounts/{account_id}/ai-gateway/billing/credit-balance` (AI Gateway credits remaining in USD; hidden by default). |
-| Cursor | X.AI-signed Grok Build CLI (`~/.local/bin/grok`, 2.0.31 or later) → `grok usage --json`, using Grok Build’s own sign-in. AIUsageBar does not open the sign-in file, browser cookies, or Keychain for Cursor. |
+| Grok | X.AI-signed Grok Build CLI (`~/.local/bin/grok`, 2.0.31 or later) → `grok usage --json`, using Grok Build’s own sign-in. AIUsageBar does not open the sign-in file, browser cookies, or Keychain for Grok. |
 | Gemini | Google-signed Antigravity CLI (`~/.local/bin/agy`, 1.5.22 or later) → `agy usage --json`, using Antigravity’s own sign-in. Enable Gemini in Settings → Providers. |
 
 Background polls read the Keychain in a prompt-proof mode: if macOS would need to ask for permission, the read fails silently, so a Keychain dialog can only appear from a manual **Refresh now**. The app never refreshes OAuth tokens or imported browser cookies. Claude can fall back to its statusline cache; other unavailable providers degrade to a greyed stale display while preserving their last-known usage.

@@ -11,15 +11,15 @@ the code disagree, the code and its tests win.
 
 **AIUsageBar**: a native macOS menu bar app (SwiftUI `MenuBarExtra`, macOS
 14+) showing **percent remaining** for Claude, Codex, OpenCode Go, MiniMax,
-Cursor, and Gemini, plus remaining-balance providers for the **OpenCode workspace
+Grok, and Gemini, plus remaining-balance providers for the **OpenCode workspace
 credit balance** (`Oc $47`), **Kimi Open Platform** (`Km $12`,
 `api.moonshot.ai` only), **xAI API prepaid credits** (`Xa $10`,
 `management-api.x.ai` only), and **Cloudflare AI Gateway credits** (`Cf $12`,
 `api.cloudflare.com` only). Balance providers are hidden by default;
-OpenCode Credits toggles independently of OpenCode Go. Cursor is hidden by
+OpenCode Credits toggles independently of OpenCode Go. Grok is hidden by
 default. When enabled, it shows one weekly or monthly allowance from Grok
 Build and always offers Open usage dashboard. AIUsageBar does not read
-Cursor’s sign-in in either refresh mode. Providers borrow
+Grok’s sign-in in either refresh mode. Providers borrow
 existing local state read-only (Keychain, Chrome cookies, OpenCode's
 `auth.json`, a statusline cache file) except the xAI management key and
 Cloudflare API token, which the user pastes in Settings and which are stored
@@ -87,7 +87,7 @@ fake shell-model wiring from `Tests/AIUsageBarAppTests/Support/`, never
   by X.AI Corporation (team `5Y6N3AJ54S`) and at version 2.0.31 or later,
   using only `--version` and `usage --json`. Grok Build may maintain its own
   sign-in and write its own support files; AIUsageBar never opens its auth file,
-  IDE database, browser cookies, or Keychain for Cursor. The command disables
+  IDE database, browser cookies, or Keychain for Grok. The command disables
   auto-updates and browser opening, and is not a credential-refresh command.
   The other approved exception is storing the xAI **management**
   key and the Cloudflare API token the user pastes in Settings into

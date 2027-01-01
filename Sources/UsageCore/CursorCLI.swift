@@ -12,8 +12,8 @@ public enum CursorUnavailableReason: Error, Equatable, Sendable {
         case .cliVersion: "Requires Grok Build 2.0.31 or later"
         case .signInRequired: "Sign in to Grok Build"
         case .teamManaged: "Usage is managed by your team"
-        case .usageUnavailable: "No Cursor usage reported"
-        case .checkFailed: "Cursor usage check failed"
+        case .usageUnavailable: "No Grok usage reported"
+        case .checkFailed: "Grok usage check failed"
         }
     }
 

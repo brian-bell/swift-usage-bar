@@ -23,7 +23,7 @@ extension HostedUITests {
         defer { onMain { host.close() } }
         let ax = AXQuery(windowTitle: host.windowTitle)
         try #require(pollUntil { ax.exists(AccessibilityID.menuBarProvider(.cursor)) })
-        #expect(ax.snapshot(label: "Open Cursor usage dashboard") != nil)
+        #expect(ax.snapshot(label: "Open Grok usage dashboard") != nil)
         #expect(ax.exists(AccessibilityID.menuBarWindow(.cursor, .weekly)))
         #expect(ax.exists(AccessibilityID.menuBarWindowCountdown(.cursor, .weekly)))
         #expect(ax.exists(AccessibilityID.menuBarProviderStale(.cursor)) == stale)
@@ -31,7 +31,7 @@ extension HostedUITests {
         #expect(onMain { model.menuBarSegments.first { $0.provider == .cursor } }
                 == MenuBarTitleSegment(provider: .cursor, value: "57", isStale: stale))
         onMain { model.setProvider(.cursor, visible: false) }
-        #expect(pollUntil { ax.snapshot(label: "Open Cursor usage dashboard") == nil })
+        #expect(pollUntil { ax.snapshot(label: "Open Grok usage dashboard") == nil })
     }
 
     @Test func cursorWithoutAReadingStillOffersTheDashboard() throws {
@@ -45,8 +45,8 @@ extension HostedUITests {
         defer { onMain { host.close() } }
         let ax = AXQuery(windowTitle: host.windowTitle)
         try #require(pollUntil { ax.exists(AccessibilityID.menuBarProvider(.cursor)) })
-        #expect(ax.snapshot(label: "Open Cursor usage dashboard") != nil)
-        #expect(ax.firstValue(containing: "No Cursor usage reported") != nil)
+        #expect(ax.snapshot(label: "Open Grok usage dashboard") != nil)
+        #expect(ax.firstValue(containing: "No Grok usage reported") != nil)
         #expect(!ax.exists(AccessibilityID.menuBarWindow(.cursor, .weekly)))
         #expect(!ax.exists(AccessibilityID.menuBarWindow(.cursor, .monthly)))
     }

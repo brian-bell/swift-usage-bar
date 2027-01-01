@@ -384,7 +384,7 @@ private extension ProviderID {
         case .miniMax:
             return "MiniMax"
         case .cursor:
-            return "Cursor"
+            return "Grok"
         case .kimi:
             return "Kimi"
         case .xai:
@@ -465,7 +465,7 @@ private extension StaleReason {
         case .parseFailure:
             return "parse failure"
         case .unsupportedUsageFormat:
-            return "unsupported Cursor usage format"
+            return "unsupported Grok usage format"
         case .networkError:
             return "network error"
         case .tokenExpired:
@@ -528,7 +528,7 @@ private extension StaleReason {
                 // and chain-step wording should the mapping widen.
                 return "MiniMax key rejected; re-authenticate in OpenCode"
             case .cursor:
-                return "Cursor session expired; sign in again in the Cursor app"
+                return "Grok session expired; sign in to Grok again"
             case .kimi:
                 return "Kimi key rejected; re-authenticate in OpenCode"
             case .xai:

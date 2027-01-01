@@ -323,7 +323,7 @@ public struct XAIPrepaidHTTPTransport: XAIPrepaidTransporting {
 }
 
 /// xAI developer-API prepaid credits. Dollar snapshot only; out of tone and
-/// thresholds. Separate from Cursor Grok Bot and SuperGrok.
+/// thresholds. Separate from the Grok plan allowance and SuperGrok.
 public struct XAIPrepaidUsageProvider: UsageProvider {
     private let credentialReader: any XAIManagementCredentialReading
     private let transport: any XAIPrepaidTransporting

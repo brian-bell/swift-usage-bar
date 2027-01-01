@@ -17,7 +17,7 @@ struct MenuBarContentView: View {
             if model.isProviderVisible(.cursor), !rows.contains(where: { $0.provider == .cursor }) {
                 HStack {
                     ProviderIconView(provider: .cursor, size: 16)
-                    Text("Cursor")
+                    Text("Grok")
                         .font(.headline)
                         .accessibilityIdentifier(AccessibilityID.menuBarProvider(.cursor))
                     Spacer()
@@ -162,7 +162,7 @@ private struct CursorDashboardLink: View {
         Link("Open usage dashboard", destination: MenuBarContentView.cursorUsageDashboard)
             .font(.caption)
             .foregroundStyle(Color.accentColor)
-            .accessibilityLabel("Open Cursor usage dashboard")
+            .accessibilityLabel("Open Grok usage dashboard")
     }
 }
 

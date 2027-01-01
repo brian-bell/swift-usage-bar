@@ -119,7 +119,7 @@ struct ProviderIconView: View {
             // (`size × size`, no scaling). The menu-bar abbreviation stays `Mx`.
             return "M"
         case .cursor:
-            return "C"
+            return "G"
         case .kimi:
             return "K"
         case .xai:
